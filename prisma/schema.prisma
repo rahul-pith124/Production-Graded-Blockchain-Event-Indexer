@@ -1,0 +1,25 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Block {
+  id             String   @id @default(uuid()) @db.Uuid
+  chainId        BigInt
+  blockNumber    BigInt
+  blockHash      String   @db.VarChar(66)
+  parentHash     String   @db.VarChar(66)
+  blockTimestamp BigInt
+  isCanonical    Boolean  @default(true)
+
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([chainId, blockHash])
+  @@index([chainId, blockNumber])
+  @@map("blocks")
+}

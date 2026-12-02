@@ -3,8 +3,10 @@ import { ConfigModule } from '@nestjs/config';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { envValidationSchema } from './config/env.validation';
-import { InfrastructureModule } from './infrastructure/infrastructure.module';  
+import { InfrastructureModule } from './infrastructure/infrastructure.module';
 import { HealthModule } from './health/health.module';
+import { DatabaseModule } from './database/database.module';
+import { BlockModule } from './block/block.module';
 
 @Module({
   imports: [
@@ -13,6 +15,8 @@ import { HealthModule } from './health/health.module';
       validationSchema: envValidationSchema,
     }),
     InfrastructureModule,
+    BlockModule,
+    DatabaseModule,
     HealthModule,
   ],
   controllers: [AppController],
