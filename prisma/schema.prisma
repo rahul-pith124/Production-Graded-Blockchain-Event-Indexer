@@ -8,18 +8,57 @@ datasource db {
 }
 
 model Block {
-  id             String   @id @default(uuid()) @db.Uuid
-  chainId        BigInt
-  blockNumber    BigInt
-  blockHash      String   @db.VarChar(66)
-  parentHash     String   @db.VarChar(66)
-  blockTimestamp BigInt
-  isCanonical    Boolean  @default(true)
+  id               String  @id @default(uuid()) @db.Uuid
+  chainId          BigInt
+  blockNumber      BigInt
+  blockHash        String  @db.VarChar(66)
+  parentHash       String  @db.VarChar(66)
+  blockTimestamp   BigInt
+  isCanonical      Boolean @default(true)
+  feeRecipient     String? @db.VarChar(42)
+  gasLimit         BigInt?
+  gasUsed          BigInt?
+  baseFeePerGas    BigInt?
+  stateRoot        String? @db.VarChar(66)
+  transactionsRoot String? @db.VarChar(66)
+  receiptsRoot     String? @db.VarChar(66)
+  logsBloom        String? @db.VarChar(514)
+  extraData        String? @db.VarChar(66)
 
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  transactions Transaction[]
 
   @@unique([chainId, blockHash])
   @@index([chainId, blockNumber])
   @@map("blocks")
+}
+
+model Transaction {
+  id                   String  @id @default(uuid()) @db.Uuid
+  chainId              BigInt
+  blockId              String  @db.Uuid
+  transactionHash      String  @db.VarChar(66)
+  transactionIndex     Int
+  from                 String  @db.VarChar(42)
+  to                   String? @db.VarChar(42)
+  value                String
+  nonce                BigInt
+  gas                  BigInt
+  gasPrice             BigInt?
+  input                String  @db.Text
+  transactionType      Int?
+  maxFeePerGas         BigInt?
+  maxPriorityFeePerGas BigInt?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  block Block @relation(fields: [blockId], references: [id])
+
+  @@unique([chainId, transactionHash])
+  @@unique([blockId, transactionIndex])
+  @@index([chainId, from])
+  @@index([chainId, to])
 }

@@ -44,3 +44,8 @@ export { Prisma }
  * 
  */
 export type Block = Prisma.BlockModel
+/**
+ * Model Transaction
+ * 
+ */
+export type Transaction = Prisma.TransactionModel

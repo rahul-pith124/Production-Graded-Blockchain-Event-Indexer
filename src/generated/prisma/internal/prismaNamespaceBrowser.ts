@@ -51,7 +51,8 @@ export const AnyNull = runtime.AnyNull
 
 
 export const ModelName = {
-  Block: 'Block'
+  Block: 'Block',
+  Transaction: 'Transaction'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -78,11 +79,43 @@ export const BlockScalarFieldEnum = {
   parentHash: 'parentHash',
   blockTimestamp: 'blockTimestamp',
   isCanonical: 'isCanonical',
+  feeRecipient: 'feeRecipient',
+  gasLimit: 'gasLimit',
+  gasUsed: 'gasUsed',
+  baseFeePerGas: 'baseFeePerGas',
+  stateRoot: 'stateRoot',
+  transactionsRoot: 'transactionsRoot',
+  receiptsRoot: 'receiptsRoot',
+  logsBloom: 'logsBloom',
+  extraData: 'extraData',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type BlockScalarFieldEnum = (typeof BlockScalarFieldEnum)[keyof typeof BlockScalarFieldEnum]
+
+
+export const TransactionScalarFieldEnum = {
+  id: 'id',
+  chainId: 'chainId',
+  blockId: 'blockId',
+  transactionHash: 'transactionHash',
+  transactionIndex: 'transactionIndex',
+  from: 'from',
+  to: 'to',
+  value: 'value',
+  nonce: 'nonce',
+  gas: 'gas',
+  gasPrice: 'gasPrice',
+  input: 'input',
+  transactionType: 'transactionType',
+  maxFeePerGas: 'maxFeePerGas',
+  maxPriorityFeePerGas: 'maxPriorityFeePerGas',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type TransactionScalarFieldEnum = (typeof TransactionScalarFieldEnum)[keyof typeof TransactionScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -99,4 +132,12 @@ export const QueryMode = {
 } as const
 
 export type QueryMode = (typeof QueryMode)[keyof typeof QueryMode]
+
+
+export const NullsOrder = {
+  first: 'first',
+  last: 'last'
+} as const
+
+export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
 

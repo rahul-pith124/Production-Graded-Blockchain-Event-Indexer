@@ -7,6 +7,7 @@ import { InfrastructureModule } from './infrastructure/infrastructure.module';
 import { HealthModule } from './health/health.module';
 import { DatabaseModule } from './database/database.module';
 import { BlockModule } from './block/block.module';
+import { BlockchainModule } from './blockchain/blockchain.module';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { BlockModule } from './block/block.module';
     BlockModule,
     DatabaseModule,
     HealthModule,
+    BlockchainModule,
   ],
   controllers: [AppController],
   providers: [AppService],

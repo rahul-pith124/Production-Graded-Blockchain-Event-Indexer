@@ -7,7 +7,7 @@ import {
 export class CreateBlockDto {
   @IsString()
   @IsNotEmpty()
-  @Matches(/^[0-9]+$/, {
+  @Matches(/^[1-9][0-9]*$/, {
     message: 'chainId must be a positive integer string',
   })
   chainId: string;

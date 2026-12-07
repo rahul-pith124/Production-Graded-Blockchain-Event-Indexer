@@ -20,4 +20,6 @@ export const envValidationSchema = Joi.object({
   REDIS_HOST: Joi.string().required(),
 
   REDIS_PORT: Joi.number().port().default(6379),
+
+  ETHEREUM_RPC_URL: Joi.string().uri().required(),
 });

@@ -30,12 +30,18 @@ export type BlockAvgAggregateOutputType = {
   chainId: number | null
   blockNumber: number | null
   blockTimestamp: number | null
+  gasLimit: number | null
+  gasUsed: number | null
+  baseFeePerGas: number | null
 }
 
 export type BlockSumAggregateOutputType = {
   chainId: bigint | null
   blockNumber: bigint | null
   blockTimestamp: bigint | null
+  gasLimit: bigint | null
+  gasUsed: bigint | null
+  baseFeePerGas: bigint | null
 }
 
 export type BlockMinAggregateOutputType = {
@@ -46,6 +52,15 @@ export type BlockMinAggregateOutputType = {
   parentHash: string | null
   blockTimestamp: bigint | null
   isCanonical: boolean | null
+  feeRecipient: string | null
+  gasLimit: bigint | null
+  gasUsed: bigint | null
+  baseFeePerGas: bigint | null
+  stateRoot: string | null
+  transactionsRoot: string | null
+  receiptsRoot: string | null
+  logsBloom: string | null
+  extraData: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -58,6 +73,15 @@ export type BlockMaxAggregateOutputType = {
   parentHash: string | null
   blockTimestamp: bigint | null
   isCanonical: boolean | null
+  feeRecipient: string | null
+  gasLimit: bigint | null
+  gasUsed: bigint | null
+  baseFeePerGas: bigint | null
+  stateRoot: string | null
+  transactionsRoot: string | null
+  receiptsRoot: string | null
+  logsBloom: string | null
+  extraData: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -70,6 +94,15 @@ export type BlockCountAggregateOutputType = {
   parentHash: number
   blockTimestamp: number
   isCanonical: number
+  feeRecipient: number
+  gasLimit: number
+  gasUsed: number
+  baseFeePerGas: number
+  stateRoot: number
+  transactionsRoot: number
+  receiptsRoot: number
+  logsBloom: number
+  extraData: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -80,12 +113,18 @@ export type BlockAvgAggregateInputType = {
   chainId?: true
   blockNumber?: true
   blockTimestamp?: true
+  gasLimit?: true
+  gasUsed?: true
+  baseFeePerGas?: true
 }
 
 export type BlockSumAggregateInputType = {
   chainId?: true
   blockNumber?: true
   blockTimestamp?: true
+  gasLimit?: true
+  gasUsed?: true
+  baseFeePerGas?: true
 }
 
 export type BlockMinAggregateInputType = {
@@ -96,6 +135,15 @@ export type BlockMinAggregateInputType = {
   parentHash?: true
   blockTimestamp?: true
   isCanonical?: true
+  feeRecipient?: true
+  gasLimit?: true
+  gasUsed?: true
+  baseFeePerGas?: true
+  stateRoot?: true
+  transactionsRoot?: true
+  receiptsRoot?: true
+  logsBloom?: true
+  extraData?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -108,6 +156,15 @@ export type BlockMaxAggregateInputType = {
   parentHash?: true
   blockTimestamp?: true
   isCanonical?: true
+  feeRecipient?: true
+  gasLimit?: true
+  gasUsed?: true
+  baseFeePerGas?: true
+  stateRoot?: true
+  transactionsRoot?: true
+  receiptsRoot?: true
+  logsBloom?: true
+  extraData?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -120,6 +177,15 @@ export type BlockCountAggregateInputType = {
   parentHash?: true
   blockTimestamp?: true
   isCanonical?: true
+  feeRecipient?: true
+  gasLimit?: true
+  gasUsed?: true
+  baseFeePerGas?: true
+  stateRoot?: true
+  transactionsRoot?: true
+  receiptsRoot?: true
+  logsBloom?: true
+  extraData?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -219,6 +285,15 @@ export type BlockGroupByOutputType = {
   parentHash: string
   blockTimestamp: bigint
   isCanonical: boolean
+  feeRecipient: string | null
+  gasLimit: bigint | null
+  gasUsed: bigint | null
+  baseFeePerGas: bigint | null
+  stateRoot: string | null
+  transactionsRoot: string | null
+  receiptsRoot: string | null
+  logsBloom: string | null
+  extraData: string | null
   createdAt: Date
   updatedAt: Date
   _count: BlockCountAggregateOutputType | null
@@ -254,8 +329,18 @@ export type BlockWhereInput = {
   parentHash?: Prisma.StringFilter<"Block"> | string
   blockTimestamp?: Prisma.BigIntFilter<"Block"> | bigint | number
   isCanonical?: Prisma.BoolFilter<"Block"> | boolean
+  feeRecipient?: Prisma.StringNullableFilter<"Block"> | string | null
+  gasLimit?: Prisma.BigIntNullableFilter<"Block"> | bigint | number | null
+  gasUsed?: Prisma.BigIntNullableFilter<"Block"> | bigint | number | null
+  baseFeePerGas?: Prisma.BigIntNullableFilter<"Block"> | bigint | number | null
+  stateRoot?: Prisma.StringNullableFilter<"Block"> | string | null
+  transactionsRoot?: Prisma.StringNullableFilter<"Block"> | string | null
+  receiptsRoot?: Prisma.StringNullableFilter<"Block"> | string | null
+  logsBloom?: Prisma.StringNullableFilter<"Block"> | string | null
+  extraData?: Prisma.StringNullableFilter<"Block"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Block"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Block"> | Date | string
+  transactions?: Prisma.TransactionListRelationFilter
 }
 
 export type BlockOrderByWithRelationInput = {
@@ -266,8 +351,18 @@ export type BlockOrderByWithRelationInput = {
   parentHash?: Prisma.SortOrder
   blockTimestamp?: Prisma.SortOrder
   isCanonical?: Prisma.SortOrder
+  feeRecipient?: Prisma.SortOrderInput | Prisma.SortOrder
+  gasLimit?: Prisma.SortOrderInput | Prisma.SortOrder
+  gasUsed?: Prisma.SortOrderInput | Prisma.SortOrder
+  baseFeePerGas?: Prisma.SortOrderInput | Prisma.SortOrder
+  stateRoot?: Prisma.SortOrderInput | Prisma.SortOrder
+  transactionsRoot?: Prisma.SortOrderInput | Prisma.SortOrder
+  receiptsRoot?: Prisma.SortOrderInput | Prisma.SortOrder
+  logsBloom?: Prisma.SortOrderInput | Prisma.SortOrder
+  extraData?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  transactions?: Prisma.TransactionOrderByRelationAggregateInput
 }
 
 export type BlockWhereUniqueInput = Prisma.AtLeast<{
@@ -282,8 +377,18 @@ export type BlockWhereUniqueInput = Prisma.AtLeast<{
   parentHash?: Prisma.StringFilter<"Block"> | string
   blockTimestamp?: Prisma.BigIntFilter<"Block"> | bigint | number
   isCanonical?: Prisma.BoolFilter<"Block"> | boolean
+  feeRecipient?: Prisma.StringNullableFilter<"Block"> | string | null
+  gasLimit?: Prisma.BigIntNullableFilter<"Block"> | bigint | number | null
+  gasUsed?: Prisma.BigIntNullableFilter<"Block"> | bigint | number | null
+  baseFeePerGas?: Prisma.BigIntNullableFilter<"Block"> | bigint | number | null
+  stateRoot?: Prisma.StringNullableFilter<"Block"> | string | null
+  transactionsRoot?: Prisma.StringNullableFilter<"Block"> | string | null
+  receiptsRoot?: Prisma.StringNullableFilter<"Block"> | string | null
+  logsBloom?: Prisma.StringNullableFilter<"Block"> | string | null
+  extraData?: Prisma.StringNullableFilter<"Block"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Block"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Block"> | Date | string
+  transactions?: Prisma.TransactionListRelationFilter
 }, "id" | "chainId_blockHash">
 
 export type BlockOrderByWithAggregationInput = {
@@ -294,6 +399,15 @@ export type BlockOrderByWithAggregationInput = {
   parentHash?: Prisma.SortOrder
   blockTimestamp?: Prisma.SortOrder
   isCanonical?: Prisma.SortOrder
+  feeRecipient?: Prisma.SortOrderInput | Prisma.SortOrder
+  gasLimit?: Prisma.SortOrderInput | Prisma.SortOrder
+  gasUsed?: Prisma.SortOrderInput | Prisma.SortOrder
+  baseFeePerGas?: Prisma.SortOrderInput | Prisma.SortOrder
+  stateRoot?: Prisma.SortOrderInput | Prisma.SortOrder
+  transactionsRoot?: Prisma.SortOrderInput | Prisma.SortOrder
+  receiptsRoot?: Prisma.SortOrderInput | Prisma.SortOrder
+  logsBloom?: Prisma.SortOrderInput | Prisma.SortOrder
+  extraData?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.BlockCountOrderByAggregateInput
@@ -314,6 +428,15 @@ export type BlockScalarWhereWithAggregatesInput = {
   parentHash?: Prisma.StringWithAggregatesFilter<"Block"> | string
   blockTimestamp?: Prisma.BigIntWithAggregatesFilter<"Block"> | bigint | number
   isCanonical?: Prisma.BoolWithAggregatesFilter<"Block"> | boolean
+  feeRecipient?: Prisma.StringNullableWithAggregatesFilter<"Block"> | string | null
+  gasLimit?: Prisma.BigIntNullableWithAggregatesFilter<"Block"> | bigint | number | null
+  gasUsed?: Prisma.BigIntNullableWithAggregatesFilter<"Block"> | bigint | number | null
+  baseFeePerGas?: Prisma.BigIntNullableWithAggregatesFilter<"Block"> | bigint | number | null
+  stateRoot?: Prisma.StringNullableWithAggregatesFilter<"Block"> | string | null
+  transactionsRoot?: Prisma.StringNullableWithAggregatesFilter<"Block"> | string | null
+  receiptsRoot?: Prisma.StringNullableWithAggregatesFilter<"Block"> | string | null
+  logsBloom?: Prisma.StringNullableWithAggregatesFilter<"Block"> | string | null
+  extraData?: Prisma.StringNullableWithAggregatesFilter<"Block"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Block"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Block"> | Date | string
 }
@@ -326,8 +449,18 @@ export type BlockCreateInput = {
   parentHash: string
   blockTimestamp: bigint | number
   isCanonical?: boolean
+  feeRecipient?: string | null
+  gasLimit?: bigint | number | null
+  gasUsed?: bigint | number | null
+  baseFeePerGas?: bigint | number | null
+  stateRoot?: string | null
+  transactionsRoot?: string | null
+  receiptsRoot?: string | null
+  logsBloom?: string | null
+  extraData?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  transactions?: Prisma.TransactionCreateNestedManyWithoutBlockInput
 }
 
 export type BlockUncheckedCreateInput = {
@@ -338,8 +471,18 @@ export type BlockUncheckedCreateInput = {
   parentHash: string
   blockTimestamp: bigint | number
   isCanonical?: boolean
+  feeRecipient?: string | null
+  gasLimit?: bigint | number | null
+  gasUsed?: bigint | number | null
+  baseFeePerGas?: bigint | number | null
+  stateRoot?: string | null
+  transactionsRoot?: string | null
+  receiptsRoot?: string | null
+  logsBloom?: string | null
+  extraData?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  transactions?: Prisma.TransactionUncheckedCreateNestedManyWithoutBlockInput
 }
 
 export type BlockUpdateInput = {
@@ -350,8 +493,18 @@ export type BlockUpdateInput = {
   parentHash?: Prisma.StringFieldUpdateOperationsInput | string
   blockTimestamp?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   isCanonical?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  feeRecipient?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gasLimit?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  gasUsed?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  baseFeePerGas?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  stateRoot?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  transactionsRoot?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  receiptsRoot?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  logsBloom?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  extraData?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  transactions?: Prisma.TransactionUpdateManyWithoutBlockNestedInput
 }
 
 export type BlockUncheckedUpdateInput = {
@@ -362,8 +515,18 @@ export type BlockUncheckedUpdateInput = {
   parentHash?: Prisma.StringFieldUpdateOperationsInput | string
   blockTimestamp?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   isCanonical?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  feeRecipient?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gasLimit?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  gasUsed?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  baseFeePerGas?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  stateRoot?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  transactionsRoot?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  receiptsRoot?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  logsBloom?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  extraData?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  transactions?: Prisma.TransactionUncheckedUpdateManyWithoutBlockNestedInput
 }
 
 export type BlockCreateManyInput = {
@@ -374,6 +537,15 @@ export type BlockCreateManyInput = {
   parentHash: string
   blockTimestamp: bigint | number
   isCanonical?: boolean
+  feeRecipient?: string | null
+  gasLimit?: bigint | number | null
+  gasUsed?: bigint | number | null
+  baseFeePerGas?: bigint | number | null
+  stateRoot?: string | null
+  transactionsRoot?: string | null
+  receiptsRoot?: string | null
+  logsBloom?: string | null
+  extraData?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -386,6 +558,15 @@ export type BlockUpdateManyMutationInput = {
   parentHash?: Prisma.StringFieldUpdateOperationsInput | string
   blockTimestamp?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   isCanonical?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  feeRecipient?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gasLimit?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  gasUsed?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  baseFeePerGas?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  stateRoot?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  transactionsRoot?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  receiptsRoot?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  logsBloom?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  extraData?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -398,6 +579,15 @@ export type BlockUncheckedUpdateManyInput = {
   parentHash?: Prisma.StringFieldUpdateOperationsInput | string
   blockTimestamp?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   isCanonical?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  feeRecipient?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gasLimit?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  gasUsed?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  baseFeePerGas?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  stateRoot?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  transactionsRoot?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  receiptsRoot?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  logsBloom?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  extraData?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -415,6 +605,15 @@ export type BlockCountOrderByAggregateInput = {
   parentHash?: Prisma.SortOrder
   blockTimestamp?: Prisma.SortOrder
   isCanonical?: Prisma.SortOrder
+  feeRecipient?: Prisma.SortOrder
+  gasLimit?: Prisma.SortOrder
+  gasUsed?: Prisma.SortOrder
+  baseFeePerGas?: Prisma.SortOrder
+  stateRoot?: Prisma.SortOrder
+  transactionsRoot?: Prisma.SortOrder
+  receiptsRoot?: Prisma.SortOrder
+  logsBloom?: Prisma.SortOrder
+  extraData?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -423,6 +622,9 @@ export type BlockAvgOrderByAggregateInput = {
   chainId?: Prisma.SortOrder
   blockNumber?: Prisma.SortOrder
   blockTimestamp?: Prisma.SortOrder
+  gasLimit?: Prisma.SortOrder
+  gasUsed?: Prisma.SortOrder
+  baseFeePerGas?: Prisma.SortOrder
 }
 
 export type BlockMaxOrderByAggregateInput = {
@@ -433,6 +635,15 @@ export type BlockMaxOrderByAggregateInput = {
   parentHash?: Prisma.SortOrder
   blockTimestamp?: Prisma.SortOrder
   isCanonical?: Prisma.SortOrder
+  feeRecipient?: Prisma.SortOrder
+  gasLimit?: Prisma.SortOrder
+  gasUsed?: Prisma.SortOrder
+  baseFeePerGas?: Prisma.SortOrder
+  stateRoot?: Prisma.SortOrder
+  transactionsRoot?: Prisma.SortOrder
+  receiptsRoot?: Prisma.SortOrder
+  logsBloom?: Prisma.SortOrder
+  extraData?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -445,6 +656,15 @@ export type BlockMinOrderByAggregateInput = {
   parentHash?: Prisma.SortOrder
   blockTimestamp?: Prisma.SortOrder
   isCanonical?: Prisma.SortOrder
+  feeRecipient?: Prisma.SortOrder
+  gasLimit?: Prisma.SortOrder
+  gasUsed?: Prisma.SortOrder
+  baseFeePerGas?: Prisma.SortOrder
+  stateRoot?: Prisma.SortOrder
+  transactionsRoot?: Prisma.SortOrder
+  receiptsRoot?: Prisma.SortOrder
+  logsBloom?: Prisma.SortOrder
+  extraData?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -453,6 +673,14 @@ export type BlockSumOrderByAggregateInput = {
   chainId?: Prisma.SortOrder
   blockNumber?: Prisma.SortOrder
   blockTimestamp?: Prisma.SortOrder
+  gasLimit?: Prisma.SortOrder
+  gasUsed?: Prisma.SortOrder
+  baseFeePerGas?: Prisma.SortOrder
+}
+
+export type BlockScalarRelationFilter = {
+  is?: Prisma.BlockWhereInput
+  isNot?: Prisma.BlockWhereInput
 }
 
 export type StringFieldUpdateOperationsInput = {
@@ -471,10 +699,165 @@ export type BoolFieldUpdateOperationsInput = {
   set?: boolean
 }
 
+export type NullableStringFieldUpdateOperationsInput = {
+  set?: string | null
+}
+
+export type NullableBigIntFieldUpdateOperationsInput = {
+  set?: bigint | number | null
+  increment?: bigint | number
+  decrement?: bigint | number
+  multiply?: bigint | number
+  divide?: bigint | number
+}
+
 export type DateTimeFieldUpdateOperationsInput = {
   set?: Date | string
 }
 
+export type BlockCreateNestedOneWithoutTransactionsInput = {
+  create?: Prisma.XOR<Prisma.BlockCreateWithoutTransactionsInput, Prisma.BlockUncheckedCreateWithoutTransactionsInput>
+  connectOrCreate?: Prisma.BlockCreateOrConnectWithoutTransactionsInput
+  connect?: Prisma.BlockWhereUniqueInput
+}
+
+export type BlockUpdateOneRequiredWithoutTransactionsNestedInput = {
+  create?: Prisma.XOR<Prisma.BlockCreateWithoutTransactionsInput, Prisma.BlockUncheckedCreateWithoutTransactionsInput>
+  connectOrCreate?: Prisma.BlockCreateOrConnectWithoutTransactionsInput
+  upsert?: Prisma.BlockUpsertWithoutTransactionsInput
+  connect?: Prisma.BlockWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.BlockUpdateToOneWithWhereWithoutTransactionsInput, Prisma.BlockUpdateWithoutTransactionsInput>, Prisma.BlockUncheckedUpdateWithoutTransactionsInput>
+}
+
+export type BlockCreateWithoutTransactionsInput = {
+  id?: string
+  chainId: bigint | number
+  blockNumber: bigint | number
+  blockHash: string
+  parentHash: string
+  blockTimestamp: bigint | number
+  isCanonical?: boolean
+  feeRecipient?: string | null
+  gasLimit?: bigint | number | null
+  gasUsed?: bigint | number | null
+  baseFeePerGas?: bigint | number | null
+  stateRoot?: string | null
+  transactionsRoot?: string | null
+  receiptsRoot?: string | null
+  logsBloom?: string | null
+  extraData?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type BlockUncheckedCreateWithoutTransactionsInput = {
+  id?: string
+  chainId: bigint | number
+  blockNumber: bigint | number
+  blockHash: string
+  parentHash: string
+  blockTimestamp: bigint | number
+  isCanonical?: boolean
+  feeRecipient?: string | null
+  gasLimit?: bigint | number | null
+  gasUsed?: bigint | number | null
+  baseFeePerGas?: bigint | number | null
+  stateRoot?: string | null
+  transactionsRoot?: string | null
+  receiptsRoot?: string | null
+  logsBloom?: string | null
+  extraData?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type BlockCreateOrConnectWithoutTransactionsInput = {
+  where: Prisma.BlockWhereUniqueInput
+  create: Prisma.XOR<Prisma.BlockCreateWithoutTransactionsInput, Prisma.BlockUncheckedCreateWithoutTransactionsInput>
+}
+
+export type BlockUpsertWithoutTransactionsInput = {
+  update: Prisma.XOR<Prisma.BlockUpdateWithoutTransactionsInput, Prisma.BlockUncheckedUpdateWithoutTransactionsInput>
+  create: Prisma.XOR<Prisma.BlockCreateWithoutTransactionsInput, Prisma.BlockUncheckedCreateWithoutTransactionsInput>
+  where?: Prisma.BlockWhereInput
+}
+
+export type BlockUpdateToOneWithWhereWithoutTransactionsInput = {
+  where?: Prisma.BlockWhereInput
+  data: Prisma.XOR<Prisma.BlockUpdateWithoutTransactionsInput, Prisma.BlockUncheckedUpdateWithoutTransactionsInput>
+}
+
+export type BlockUpdateWithoutTransactionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  chainId?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  blockNumber?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  blockHash?: Prisma.StringFieldUpdateOperationsInput | string
+  parentHash?: Prisma.StringFieldUpdateOperationsInput | string
+  blockTimestamp?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  isCanonical?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  feeRecipient?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gasLimit?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  gasUsed?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  baseFeePerGas?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  stateRoot?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  transactionsRoot?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  receiptsRoot?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  logsBloom?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  extraData?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type BlockUncheckedUpdateWithoutTransactionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  chainId?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  blockNumber?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  blockHash?: Prisma.StringFieldUpdateOperationsInput | string
+  parentHash?: Prisma.StringFieldUpdateOperationsInput | string
+  blockTimestamp?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  isCanonical?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  feeRecipient?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gasLimit?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  gasUsed?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  baseFeePerGas?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  stateRoot?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  transactionsRoot?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  receiptsRoot?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  logsBloom?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  extraData?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+
+/**
+ * Count Type BlockCountOutputType
+ */
+
+export type BlockCountOutputType = {
+  transactions: number
+}
+
+export type BlockCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  transactions?: boolean | BlockCountOutputTypeCountTransactionsArgs
+}
+
+/**
+ * BlockCountOutputType without action
+ */
+export type BlockCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the BlockCountOutputType
+   */
+  select?: Prisma.BlockCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * BlockCountOutputType without action
+ */
+export type BlockCountOutputTypeCountTransactionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.TransactionWhereInput
+}
 
 
 export type BlockSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -485,8 +868,19 @@ export type BlockSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   parentHash?: boolean
   blockTimestamp?: boolean
   isCanonical?: boolean
+  feeRecipient?: boolean
+  gasLimit?: boolean
+  gasUsed?: boolean
+  baseFeePerGas?: boolean
+  stateRoot?: boolean
+  transactionsRoot?: boolean
+  receiptsRoot?: boolean
+  logsBloom?: boolean
+  extraData?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  transactions?: boolean | Prisma.Block$transactionsArgs<ExtArgs>
+  _count?: boolean | Prisma.BlockCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["block"]>
 
 export type BlockSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -497,6 +891,15 @@ export type BlockSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   parentHash?: boolean
   blockTimestamp?: boolean
   isCanonical?: boolean
+  feeRecipient?: boolean
+  gasLimit?: boolean
+  gasUsed?: boolean
+  baseFeePerGas?: boolean
+  stateRoot?: boolean
+  transactionsRoot?: boolean
+  receiptsRoot?: boolean
+  logsBloom?: boolean
+  extraData?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["block"]>
@@ -509,6 +912,15 @@ export type BlockSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   parentHash?: boolean
   blockTimestamp?: boolean
   isCanonical?: boolean
+  feeRecipient?: boolean
+  gasLimit?: boolean
+  gasUsed?: boolean
+  baseFeePerGas?: boolean
+  stateRoot?: boolean
+  transactionsRoot?: boolean
+  receiptsRoot?: boolean
+  logsBloom?: boolean
+  extraData?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["block"]>
@@ -521,15 +933,32 @@ export type BlockSelectScalar = {
   parentHash?: boolean
   blockTimestamp?: boolean
   isCanonical?: boolean
+  feeRecipient?: boolean
+  gasLimit?: boolean
+  gasUsed?: boolean
+  baseFeePerGas?: boolean
+  stateRoot?: boolean
+  transactionsRoot?: boolean
+  receiptsRoot?: boolean
+  logsBloom?: boolean
+  extraData?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type BlockOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "chainId" | "blockNumber" | "blockHash" | "parentHash" | "blockTimestamp" | "isCanonical" | "createdAt" | "updatedAt", ExtArgs["result"]["block"]>
+export type BlockOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "chainId" | "blockNumber" | "blockHash" | "parentHash" | "blockTimestamp" | "isCanonical" | "feeRecipient" | "gasLimit" | "gasUsed" | "baseFeePerGas" | "stateRoot" | "transactionsRoot" | "receiptsRoot" | "logsBloom" | "extraData" | "createdAt" | "updatedAt", ExtArgs["result"]["block"]>
+export type BlockInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  transactions?: boolean | Prisma.Block$transactionsArgs<ExtArgs>
+  _count?: boolean | Prisma.BlockCountOutputTypeDefaultArgs<ExtArgs>
+}
+export type BlockIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
+export type BlockIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
 
 export type $BlockPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Block"
-  objects: {}
+  objects: {
+    transactions: Prisma.$TransactionPayload<ExtArgs>[]
+  }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     chainId: bigint
@@ -538,6 +967,15 @@ export type $BlockPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     parentHash: string
     blockTimestamp: bigint
     isCanonical: boolean
+    feeRecipient: string | null
+    gasLimit: bigint | null
+    gasUsed: bigint | null
+    baseFeePerGas: bigint | null
+    stateRoot: string | null
+    transactionsRoot: string | null
+    receiptsRoot: string | null
+    logsBloom: string | null
+    extraData: string | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["block"]>
@@ -934,6 +1372,7 @@ readonly fields: BlockFieldRefs;
  */
 export interface Prisma__BlockClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  transactions<T extends Prisma.Block$transactionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Block$transactionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TransactionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -970,6 +1409,15 @@ export interface BlockFieldRefs {
   readonly parentHash: Prisma.FieldRef<"Block", 'String'>
   readonly blockTimestamp: Prisma.FieldRef<"Block", 'BigInt'>
   readonly isCanonical: Prisma.FieldRef<"Block", 'Boolean'>
+  readonly feeRecipient: Prisma.FieldRef<"Block", 'String'>
+  readonly gasLimit: Prisma.FieldRef<"Block", 'BigInt'>
+  readonly gasUsed: Prisma.FieldRef<"Block", 'BigInt'>
+  readonly baseFeePerGas: Prisma.FieldRef<"Block", 'BigInt'>
+  readonly stateRoot: Prisma.FieldRef<"Block", 'String'>
+  readonly transactionsRoot: Prisma.FieldRef<"Block", 'String'>
+  readonly receiptsRoot: Prisma.FieldRef<"Block", 'String'>
+  readonly logsBloom: Prisma.FieldRef<"Block", 'String'>
+  readonly extraData: Prisma.FieldRef<"Block", 'String'>
   readonly createdAt: Prisma.FieldRef<"Block", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Block", 'DateTime'>
 }
@@ -989,6 +1437,10 @@ export type BlockFindUniqueArgs<ExtArgs extends runtime.Types.Extensions.Interna
    */
   omit?: Prisma.BlockOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BlockInclude<ExtArgs> | null
+  /**
    * Filter, which Block to fetch.
    */
   where: Prisma.BlockWhereUniqueInput
@@ -1007,6 +1459,10 @@ export type BlockFindUniqueOrThrowArgs<ExtArgs extends runtime.Types.Extensions.
    */
   omit?: Prisma.BlockOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BlockInclude<ExtArgs> | null
+  /**
    * Filter, which Block to fetch.
    */
   where: Prisma.BlockWhereUniqueInput
@@ -1024,6 +1480,10 @@ export type BlockFindFirstArgs<ExtArgs extends runtime.Types.Extensions.Internal
    * Omit specific fields from the Block
    */
   omit?: Prisma.BlockOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BlockInclude<ExtArgs> | null
   /**
    * Filter, which Block to fetch.
    */
@@ -1073,6 +1533,10 @@ export type BlockFindFirstOrThrowArgs<ExtArgs extends runtime.Types.Extensions.I
    */
   omit?: Prisma.BlockOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BlockInclude<ExtArgs> | null
+  /**
    * Filter, which Block to fetch.
    */
   where?: Prisma.BlockWhereInput
@@ -1120,6 +1584,10 @@ export type BlockFindManyArgs<ExtArgs extends runtime.Types.Extensions.InternalA
    * Omit specific fields from the Block
    */
   omit?: Prisma.BlockOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BlockInclude<ExtArgs> | null
   /**
    * Filter, which Blocks to fetch.
    */
@@ -1169,6 +1637,10 @@ export type BlockCreateArgs<ExtArgs extends runtime.Types.Extensions.InternalArg
    */
   omit?: Prisma.BlockOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BlockInclude<ExtArgs> | null
+  /**
    * The data needed to create a Block.
    */
   data: Prisma.XOR<Prisma.BlockCreateInput, Prisma.BlockUncheckedCreateInput>
@@ -1216,6 +1688,10 @@ export type BlockUpdateArgs<ExtArgs extends runtime.Types.Extensions.InternalArg
    * Omit specific fields from the Block
    */
   omit?: Prisma.BlockOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BlockInclude<ExtArgs> | null
   /**
    * The data needed to update a Block.
    */
@@ -1283,6 +1759,10 @@ export type BlockUpsertArgs<ExtArgs extends runtime.Types.Extensions.InternalArg
    */
   omit?: Prisma.BlockOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BlockInclude<ExtArgs> | null
+  /**
    * The filter to search for the Block to update in case it exists.
    */
   where: Prisma.BlockWhereUniqueInput
@@ -1309,6 +1789,10 @@ export type BlockDeleteArgs<ExtArgs extends runtime.Types.Extensions.InternalArg
    */
   omit?: Prisma.BlockOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BlockInclude<ExtArgs> | null
+  /**
    * Filter which Block to delete.
    */
   where: Prisma.BlockWhereUniqueInput
@@ -1329,6 +1813,30 @@ export type BlockDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Interna
 }
 
 /**
+ * Block.transactions
+ */
+export type Block$transactionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Transaction
+   */
+  select?: Prisma.TransactionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Transaction
+   */
+  omit?: Prisma.TransactionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TransactionInclude<ExtArgs> | null
+  where?: Prisma.TransactionWhereInput
+  orderBy?: Prisma.TransactionOrderByWithRelationInput | Prisma.TransactionOrderByWithRelationInput[]
+  cursor?: Prisma.TransactionWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.TransactionScalarFieldEnum | Prisma.TransactionScalarFieldEnum[]
+}
+
+/**
  * Block without action
  */
 export type BlockDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1340,4 +1848,8 @@ export type BlockDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalAr
    * Omit specific fields from the Block
    */
   omit?: Prisma.BlockOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BlockInclude<ExtArgs> | null
 }

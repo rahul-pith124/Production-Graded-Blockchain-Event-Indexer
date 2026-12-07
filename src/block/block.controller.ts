@@ -1,25 +1,32 @@
-import { Body, Controller, Get, Post } from '@nestjs/common';
-import { BlockService } from './block.service';
+import { Body, Controller, Get, Post, Query } from '@nestjs/common';
+import {
+  BlockService,
+  CreateBlocksResponse,
+  SerializedBlock,
+} from './block.service';
 import { CreateBlockDto } from './dto/create-block.dto';
+import { GetBlocksDto } from './dto/get-blocks.dto';
 
 @Controller('blocks')
 export class BlockController {
   constructor(private readonly blockService: BlockService) {}
 
   @Get()
-  async findAll() {
-    return this.blockService.findAll();
+  async findAll(@Query() query: GetBlocksDto): Promise<SerializedBlock[]> {
+    return this.blockService.findAll(query);
   }
 
   @Post()
-async create(@Body() createBlockDto: CreateBlockDto) {
-  const block = await this.blockService.create(createBlockDto);
+  async create(
+    @Body() createBlockDto: CreateBlockDto,
+  ): Promise<SerializedBlock> {
+    return this.blockService.create(createBlockDto);
+  }
 
-  return {
-    ...block,
-    chainId: block.chainId.toString(),
-    blockNumber: block.blockNumber.toString(),
-    blockTimestamp: block.blockTimestamp.toString(),
-  };
-}
+  @Post('bulk')
+  async createMany(
+    @Body() blocks: CreateBlockDto[],
+  ): Promise<CreateBlocksResponse> {
+    return this.blockService.createMany(blocks);
+  }
 }
