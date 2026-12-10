@@ -20,8 +20,7 @@
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "migration:generate": "typeorm-ts-node-commonjs -d typeorm.config.ts migration:generate",
     "migration:run": "typeorm-ts-node-commonjs -d typeorm.config.ts migration:run",
-    "migration:revert": "typeorm-ts-node-commonjs -d typeorm.config.ts migration:revert",
-    "postinstall": "prisma skills sync || exit 0"
+    "migration:revert": "typeorm-ts-node-commonjs -d typeorm.config.ts migration:revert"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
@@ -39,12 +38,12 @@
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
     "viem": "^2.58.8",
-    "view": "^1.1.1"
+    "view": "^0.6.1"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.2.0",
     "@eslint/js": "^9.18.0",
-    "@nestjs/cli": "^11.0.0",
+    "@nestjs/cli": "^12.0.15",
     "@nestjs/schematics": "^11.0.0",
     "@nestjs/testing": "^11.0.1",
     "@types/express": "^5.0.0",
@@ -57,7 +56,7 @@
     "globals": "^17.0.0",
     "jest": "^30.0.0",
     "prettier": "^3.4.2",
-    "prisma": "^7.10.0",
+    "prisma": "^7.10.1",
     "source-map-support": "^0.5.21",
     "supertest": "^7.0.0",
     "ts-jest": "^29.2.5",
@@ -85,8 +84,12 @@
     "testEnvironment": "node"
   },
   "allowScripts": {
+    "@prisma/engines@7.10.0": true,
+    "fsevents@2.3.3": true,
     "joi@18.2.3": true,
     "pg@8.23.0": true,
-    "redis@6.2.1": true
+    "prisma@7.10.0": true,
+    "redis@6.2.1": true,
+    "unrs-resolver@1.12.2": true
   }
 }

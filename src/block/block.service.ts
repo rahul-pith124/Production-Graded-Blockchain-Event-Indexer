@@ -1,17 +1,19 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service';
 import { CreateBlockDto } from './dto/create-block.dto';
-import { Block, Prisma } from '../generated/prisma/client';
+import { Prisma } from '../generated/prisma/client';
 import { GetBlocksDto } from './dto/get-blocks.dto';
+import { BlockDetail, TransactionDetail } from '../common/common.types';
+import {
+  handlePrismaError,
+  SerializedBlock,
+  serializeBlock,
+  toBlockCreateInput,
+  toCreateInput,
+  toTransactionCreateManyInput,
+} from './block.helper';
 
-export type SerializedBlock = Omit<
-  Block,
-  'chainId' | 'blockNumber' | 'blockTimestamp'
-> & {
-  chainId: string;
-  blockNumber: string;
-  blockTimestamp: string;
-};
+export type { SerializedBlock } from './block.helper';
 
 export interface CreateBlocksResponse {
   count: number;
@@ -21,63 +23,31 @@ export interface CreateBlocksResponse {
 @Injectable()
 export class BlockService {
   constructor(private readonly prisma: PrismaService) {}
-
-  private toCreateInput(
-    createBlockDto: CreateBlockDto,
-  ): Prisma.BlockCreateManyInput {
-    return {
-      chainId: BigInt(createBlockDto.chainId),
-      blockNumber: BigInt(createBlockDto.blockNumber),
-      blockHash: createBlockDto.blockHash,
-      parentHash: createBlockDto.parentHash,
-      blockTimestamp: BigInt(createBlockDto.blockTimestamp),
-    };
-  }
-
-  private serializeBlock(block: Block): SerializedBlock {
-    return {
-      ...block,
-      chainId: block.chainId.toString(),
-      blockNumber: block.blockNumber.toString(),
-      blockTimestamp: block.blockTimestamp.toString(),
-    };
-  }
-
-  private handlePrismaError(error: unknown, conflictMessage: string): never {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === 'P2002'
-    ) {
-      throw new ConflictException(conflictMessage);
-    }
-
-    throw error;
-  }
+  private readonly logger = new Logger(BlockService.name);
 
   async findAll(query: GetBlocksDto): Promise<SerializedBlock[]> {
-
-    const chainFilter = query.chainId ? {chainId: BigInt(query.chainId) }: {}
+    const chainFilter = query.chainId ? { chainId: BigInt(query.chainId) } : {};
     const blocks = await this.prisma.block.findMany({
       orderBy: {
         blockNumber: 'desc',
       },
-      where:chainFilter,
+      where: chainFilter,
       skip: query.offset,
       take: query.limit,
     });
 
-    return blocks.map((block) => this.serializeBlock(block));
+    return blocks.map((block) => serializeBlock(block));
   }
 
   async create(createBlockDto: CreateBlockDto): Promise<SerializedBlock> {
     try {
       const block = await this.prisma.block.create({
-        data: this.toCreateInput(createBlockDto),
+        data: toCreateInput(createBlockDto),
       });
 
-      return this.serializeBlock(block);
+      return serializeBlock(block);
     } catch (error: unknown) {
-      this.handlePrismaError(
+      handlePrismaError(
         error,
         'A block with this chainId and blockHash already exists',
       );
@@ -89,18 +59,134 @@ export class BlockService {
   ): Promise<CreateBlocksResponse> {
     try {
       const blocks = await this.prisma.block.createManyAndReturn({
-        data: createBlockDtos.map((dto) => this.toCreateInput(dto)),
+        data: createBlockDtos.map((dto) => toCreateInput(dto)),
       });
 
       return {
         count: blocks.length,
-        blocks: blocks.map((block) => this.serializeBlock(block)),
+        blocks: blocks.map((block) => serializeBlock(block)),
       };
     } catch (error: unknown) {
-      this.handlePrismaError(
+      handlePrismaError(
         error,
         'One or more blocks with the given chainId and blockHash already exist',
       );
+    }
+  }
+
+  private async findExistingBlockWithTransactions(
+    chainId: bigint,
+    blockHash: string,
+  ) {
+    const existingBlock = await this.prisma.block.findUnique({
+      where: {
+        chainId_blockHash: {
+          chainId,
+          blockHash,
+        },
+      },
+      include: {
+        transactions: {
+          orderBy: {
+            transactionIndex: 'asc',
+          },
+        },
+      },
+    });
+
+    if (!existingBlock) {
+      return null;
+    }
+
+    const { transactions, ...block } = existingBlock;
+    return {
+      block: serializeBlock(block),
+      transactions,
+    };
+  }
+
+  async saveBlockWithTransactions(
+    blockDetail: BlockDetail,
+    transactionDetails: TransactionDetail[],
+  ) {
+    try {
+      if (blockDetail.blockNumber === null || blockDetail.blockHash === null) {
+        throw new Error(
+          'Cannot save a pending block without blockNumber and blockHash',
+        );
+      }
+
+      const existingBlock = await this.findExistingBlockWithTransactions(
+        blockDetail.chainId,
+        blockDetail.blockHash,
+      );
+
+      if (existingBlock) {
+        this.logger.debug(
+          `Block ${blockDetail.blockNumber} (${blockDetail.blockHash}) already exists, skipping insert`,
+        );
+        return existingBlock;
+      }
+
+      const blockData = toBlockCreateInput({
+        ...blockDetail,
+        blockNumber: blockDetail.blockNumber,
+        blockHash: blockDetail.blockHash,
+      });
+
+      if (transactionDetails.length === 0) {
+        const block = await this.prisma.block.create({
+          data: blockData,
+        });
+
+        return {
+          block: serializeBlock(block),
+          transactions: [],
+        };
+      }
+
+      const tx = await this.prisma.$transaction(async (tx) => {
+        const block = await tx.block.create({
+          data: blockData,
+        });
+
+        const transactions = await tx.transaction.createManyAndReturn({
+          data: transactionDetails.map((transaction) =>
+            toTransactionCreateManyInput(
+              transaction,
+              blockDetail.chainId,
+              block.id,
+            ),
+          ),
+        });
+
+        return { block, transactions };
+      });
+
+      return {
+        block: serializeBlock(tx.block),
+        transactions: tx.transactions,
+      };
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002' &&
+        blockDetail.blockHash !== null
+      ) {
+        const existingBlock = await this.findExistingBlockWithTransactions(
+          blockDetail.chainId,
+          blockDetail.blockHash,
+        );
+        if (existingBlock) {
+          this.logger.debug(
+            `Concurrent insert detected for block ${blockDetail.blockNumber} (${blockDetail.blockHash}), returning existing block`,
+          );
+          return existingBlock;
+        }
+      }
+
+      this.logger.error(error instanceof Error ? error.message : String(error));
+      throw error;
     }
   }
 }

@@ -5,13 +5,13 @@ import { BlockchainService } from './blockchain.service';
 
 describe('BlockchainController', () => {
   let controller: BlockchainController;
-  let getLatestBlockDetailsMock: jest.Mock<
+  let indexLatestBlockMock: jest.Mock<
     Promise<Block<bigint, false, 'latest'>>,
     []
   >;
 
   beforeEach(async () => {
-    getLatestBlockDetailsMock = jest.fn<
+    indexLatestBlockMock = jest.fn<
       Promise<Block<bigint, false, 'latest'>>,
       []
     >();
@@ -23,7 +23,7 @@ describe('BlockchainController', () => {
           provide: BlockchainService,
           useValue: {
             getLatestBlock: jest.fn(),
-            getLatestBlockDetails: getLatestBlockDetailsMock,
+            indexLatestBlock: indexLatestBlockMock,
           },
         },
       ],
@@ -64,9 +64,9 @@ describe('BlockchainController', () => {
       uncles: [],
     };
 
-    getLatestBlockDetailsMock.mockResolvedValue(mockBlock);
+    indexLatestBlockMock.mockResolvedValue(mockBlock);
 
-    const json = await controller.getLatestBlockDetails();
+    const json = await controller.indexLatestBlock();
     const parsed = JSON.parse(json) as {
       number: string;
       timestamp: string;

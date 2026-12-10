@@ -17,8 +17,8 @@ export class BlockchainController {
 
   @Get('latest-block-details')
   @Header('Content-Type', 'application/json')
-  async getLatestBlockDetails(): Promise<string> {
-    const blockDetails = await this.blockchainService.getLatestBlockDetails();
+  async indexLatestBlock(): Promise<string> {
+    const blockDetails = await this.blockchainService.indexLatestBlock();
     return stringify(blockDetails);
   }
 }

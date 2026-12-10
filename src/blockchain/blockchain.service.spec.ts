@@ -57,7 +57,7 @@ describe('BlockchainService', () => {
     jest.spyOn(service.client, 'getBlockNumber').mockResolvedValue(21000000n);
     jest.spyOn(service.client, 'getBlock').mockResolvedValue(mockBlock);
 
-    const result = await service.getLatestBlockDetails();
+    const result = await service.indexLatestBlock();
 
     expect(result).toBe(mockBlock);
   });
