@@ -21,4 +21,9 @@ export class BlockchainController {
     const blockDetails = await this.blockchainService.indexLatestBlock();
     return stringify(blockDetails);
   }
+
+  @Get('checkpoint')
+  async getCheckpointStatus() {
+    return this.blockchainService.getCheckpointStatus();
+  }
 }

@@ -10,4 +10,5 @@
  */
 export type * from './models/Block.js'
 export type * from './models/Transaction.js'
+export type * from './models/IndexCheckPoint.js'
 export type * from './commonInputTypes.js'

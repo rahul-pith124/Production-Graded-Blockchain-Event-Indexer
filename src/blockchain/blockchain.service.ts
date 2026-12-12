@@ -1,4 +1,9 @@
-import { Injectable, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  OnModuleInit,
+  OnModuleDestroy,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   createPublicClient,
@@ -12,9 +17,12 @@ import { mainnet } from 'viem/chains';
 import { TransactionDetail } from 'src/common/common.types';
 
 @Injectable()
-export class BlockchainService {
+export class BlockchainService implements OnModuleInit, OnModuleDestroy {
   private readonly client: PublicClient;
   private readonly logger = new Logger(BlockchainService.name);
+  private isSyncing = false;
+  private pollTimer: NodeJS.Timeout | null = null;
+  private isShuttingDown = false;
 
   private mapBlockAndTransactions(
     blockDetails: Block,
@@ -80,11 +88,10 @@ export class BlockchainService {
     return this.client.getBlockNumber();
   }
 
-  async indexLatestBlock() {
+  async indexBlockByNumber(blockNumber: bigint) {
     try {
-      const latestBlockNumber = await this.getLatestBlock();
       const latestBlockDetailds = await this.client.getBlock({
-        blockNumber: latestBlockNumber,
+        blockNumber: blockNumber,
         includeTransactions: true,
       });
       const { blockDetails, transactionDetails } = this.mapBlockAndTransactions(
@@ -104,5 +111,123 @@ export class BlockchainService {
 
       throw error;
     }
+  }
+  async indexLatestBlock() {
+    const latestBlockNumber = await this.getLatestBlock();
+
+    return this.indexBlockByNumber(latestBlockNumber);
+  }
+
+  async getNextBlocktoIndex(chainId: bigint): Promise<bigint> {
+    try {
+      const { data: checkPoint } =
+        await this.blockService.getCheckPoint(chainId);
+
+      if (checkPoint) {
+        return checkPoint.lastProcessedBlock + 1n;
+      }
+
+      const startBlock = this.configService.get<string>('INDEXER_START_BLOCK');
+      if (startBlock) {
+        return BigInt(startBlock);
+      }
+
+      return this.getLatestBlock();
+    } catch (error) {
+      this.logger.error(error instanceof Error ? error.message : String(error));
+      throw error;
+    }
+  }
+
+  async getCheckpointStatus(chainId: bigint = BigInt(mainnet.id)) {
+    const [{ data: checkPoint }, nextBlockToIndex, latestBlock] =
+      await Promise.all([
+        this.blockService.getCheckPoint(chainId),
+        this.getNextBlocktoIndex(chainId),
+        this.getLatestBlock(),
+      ]);
+
+    const blocksBehind = checkPoint
+      ? latestBlock > checkPoint.lastProcessedBlock
+        ? latestBlock - checkPoint.lastProcessedBlock
+        : 0n
+      : null;
+
+    return {
+      chainId: chainId.toString(),
+      lastProcessedBlock: checkPoint
+        ? checkPoint.lastProcessedBlock.toString()
+        : null,
+      lastProcessedBlockHash: checkPoint
+        ? checkPoint.lastProcessedBlockHash
+        : null,
+      nextBlockToIndex: nextBlockToIndex.toString(),
+      latestBlock: latestBlock.toString(),
+      blocksBehind: blocksBehind !== null ? blocksBehind.toString() : null,
+    };
+  }
+
+  async syncBlocks() {
+    if (this.isSyncing) return;
+    this.isSyncing = true;
+    try {
+      const chainid = BigInt(mainnet.id);
+
+      const nextBlock = await this.getNextBlocktoIndex(chainid);
+      const latestBlock = await this.getLatestBlock();
+      if (nextBlock > latestBlock) return;
+
+      const maxEndBlock = nextBlock + 9n;
+      const endBlock = latestBlock < maxEndBlock ? latestBlock : maxEndBlock;
+
+      for (let blocknum = nextBlock; blocknum <= endBlock; blocknum++) {
+        if (this.isShuttingDown) break;
+
+        await this.indexBlockByNumber(blocknum);
+        this.logger.log(`Indexed block : ${blocknum}`);
+      }
+    } catch (error) {
+      this.logger.error(error instanceof Error ? error.message : String(error));
+    } finally {
+      this.isSyncing = false;
+    }
+  }
+
+  onModuleInit() {
+    const isEnabled = this.configService.getOrThrow<boolean>('INDEXER_ENABLED');
+
+    if (!isEnabled) {
+      this.logger.log('Indexer polling is disabled');
+      return;
+    }
+
+    this.logger.log('Indexer polling is started');
+
+    this.scheduleNextPoll();
+  }
+
+  onModuleDestroy() {
+    this.isShuttingDown = true;
+    if (this.pollTimer) {
+      clearTimeout(this.pollTimer);
+      this.pollTimer = null;
+    }
+  }
+
+  private scheduleNextPoll(delayMs?: number) {
+    if (this.isShuttingDown) return;
+
+    const interval = delayMs ?? this.configService.getOrThrow<number>(
+      'INDEXER_POLL_INTERVAL_MS',
+      12000,
+    );
+
+    this.pollTimer = setTimeout(() => {
+      void this.syncBlocks().finally(() => {
+        if (!this.isShuttingDown) {
+          this.scheduleNextPoll();
+        }
+      });
+    }, interval);
   }
 }

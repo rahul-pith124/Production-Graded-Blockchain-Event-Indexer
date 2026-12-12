@@ -80,12 +80,12 @@ export type PrismaVersion = {
 }
 
 /**
- * Prisma Client JS version: 7.10.0
- * Query Engine version: 0edf323efd1d98336f3f0a68684b56f689b900d3
+ * Prisma Client JS version: 7.10.1
+ * Query Engine version: d1b3f377ca835d73fd50954a5e22128b9ebdd6b8
  */
 export const prismaVersion: PrismaVersion = {
-  client: "7.10.0",
-  engine: "0edf323efd1d98336f3f0a68684b56f689b900d3"
+  client: "7.10.1",
+  engine: "d1b3f377ca835d73fd50954a5e22128b9ebdd6b8"
 }
 
 /**
@@ -398,7 +398,8 @@ type FieldRefInputType<Model, FieldType> = Model extends never ? never : FieldRe
 
 export const ModelName = {
   Block: 'Block',
-  Transaction: 'Transaction'
+  Transaction: 'Transaction',
+  IndexCheckPoint: 'IndexCheckPoint'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -414,7 +415,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "block" | "transaction"
+    modelProps: "block" | "transaction" | "indexCheckPoint"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -566,6 +567,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    IndexCheckPoint: {
+      payload: Prisma.$IndexCheckPointPayload<ExtArgs>
+      fields: Prisma.IndexCheckPointFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.IndexCheckPointFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IndexCheckPointPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.IndexCheckPointFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IndexCheckPointPayload>
+        }
+        findFirst: {
+          args: Prisma.IndexCheckPointFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IndexCheckPointPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.IndexCheckPointFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IndexCheckPointPayload>
+        }
+        findMany: {
+          args: Prisma.IndexCheckPointFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IndexCheckPointPayload>[]
+        }
+        create: {
+          args: Prisma.IndexCheckPointCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IndexCheckPointPayload>
+        }
+        createMany: {
+          args: Prisma.IndexCheckPointCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.IndexCheckPointCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IndexCheckPointPayload>[]
+        }
+        delete: {
+          args: Prisma.IndexCheckPointDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IndexCheckPointPayload>
+        }
+        update: {
+          args: Prisma.IndexCheckPointUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IndexCheckPointPayload>
+        }
+        deleteMany: {
+          args: Prisma.IndexCheckPointDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.IndexCheckPointUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.IndexCheckPointUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IndexCheckPointPayload>[]
+        }
+        upsert: {
+          args: Prisma.IndexCheckPointUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IndexCheckPointPayload>
+        }
+        aggregate: {
+          args: Prisma.IndexCheckPointAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateIndexCheckPoint>
+        }
+        groupBy: {
+          args: Prisma.IndexCheckPointGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.IndexCheckPointGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.IndexCheckPointCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.IndexCheckPointCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -650,6 +725,18 @@ export const TransactionScalarFieldEnum = {
 } as const
 
 export type TransactionScalarFieldEnum = (typeof TransactionScalarFieldEnum)[keyof typeof TransactionScalarFieldEnum]
+
+
+export const IndexCheckPointScalarFieldEnum = {
+  id: 'id',
+  lastProcessedBlock: 'lastProcessedBlock',
+  lastProcessedBlockHash: 'lastProcessedBlockHash',
+  chainId: 'chainId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type IndexCheckPointScalarFieldEnum = (typeof IndexCheckPointScalarFieldEnum)[keyof typeof IndexCheckPointScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -911,6 +998,7 @@ export type PrismaClientOptions = PrismaClientOptionsWithAccelerateUrl | PrismaC
 export type GlobalOmitConfig = {
   block?: Prisma.BlockOmit
   transaction?: Prisma.TransactionOmit
+  indexCheckPoint?: Prisma.IndexCheckPointOmit
 }
 
 /* Types for Logging */

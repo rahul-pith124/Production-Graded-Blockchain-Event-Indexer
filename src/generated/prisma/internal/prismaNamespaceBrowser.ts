@@ -52,7 +52,8 @@ export const AnyNull = runtime.AnyNull
 
 export const ModelName = {
   Block: 'Block',
-  Transaction: 'Transaction'
+  Transaction: 'Transaction',
+  IndexCheckPoint: 'IndexCheckPoint'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -116,6 +117,18 @@ export const TransactionScalarFieldEnum = {
 } as const
 
 export type TransactionScalarFieldEnum = (typeof TransactionScalarFieldEnum)[keyof typeof TransactionScalarFieldEnum]
+
+
+export const IndexCheckPointScalarFieldEnum = {
+  id: 'id',
+  lastProcessedBlock: 'lastProcessedBlock',
+  lastProcessedBlockHash: 'lastProcessedBlockHash',
+  chainId: 'chainId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type IndexCheckPointScalarFieldEnum = (typeof IndexCheckPointScalarFieldEnum)[keyof typeof IndexCheckPointScalarFieldEnum]
 
 
 export const SortOrder = {

@@ -12,6 +12,7 @@ import {
   toCreateInput,
   toTransactionCreateManyInput,
 } from './block.helper';
+import { toHex } from 'viem';
 
 export type { SerializedBlock } from './block.helper';
 
@@ -134,31 +135,49 @@ export class BlockService {
         blockHash: blockDetail.blockHash,
       });
 
-      if (transactionDetails.length === 0) {
-        const block = await this.prisma.block.create({
-          data: blockData,
-        });
-
-        return {
-          block: serializeBlock(block),
-          transactions: [],
-        };
-      }
-
       const tx = await this.prisma.$transaction(async (tx) => {
         const block = await tx.block.create({
           data: blockData,
         });
 
-        const transactions = await tx.transaction.createManyAndReturn({
-          data: transactionDetails.map((transaction) =>
-            toTransactionCreateManyInput(
-              transaction,
-              blockDetail.chainId,
-              block.id,
-            ),
-          ),
+        const transactions =
+          transactionDetails.length > 0
+            ? await tx.transaction.createManyAndReturn({
+                data: transactionDetails.map((transaction) =>
+                  toTransactionCreateManyInput(
+                    transaction,
+                    blockDetail.chainId,
+                    block.id,
+                  ),
+                ),
+              })
+            : [];
+
+        const currentCheckPoint = await tx.indexCheckPoint.findUnique({
+          where: { chainId: block.chainId },
         });
+
+        if (!currentCheckPoint) {
+          await tx.indexCheckPoint.create({
+            data: {
+              chainId: block.chainId,
+              lastProcessedBlock: block.blockNumber,
+              lastProcessedBlockHash: block.blockHash,
+            },
+          });
+        } else if (
+          block.blockNumber > currentCheckPoint.lastProcessedBlock
+        ) {
+          await tx.indexCheckPoint.update({
+            where: {
+              chainId: block.chainId,
+            },
+            data: {
+              lastProcessedBlock: block.blockNumber,
+              lastProcessedBlockHash: block.blockHash,
+            },
+          });
+        }
 
         return { block, transactions };
       });
@@ -189,4 +208,25 @@ export class BlockService {
       throw error;
     }
   }
+
+  async getCheckPoint(chainId: bigint) {
+    try {
+      const checkPoint = await this.prisma.indexCheckPoint.findUnique({
+        where: {
+          chainId,
+        },
+      });
+
+      return {
+        data: checkPoint,
+      };
+    } catch (error) {
+      this.logger.error(error instanceof Error ? error.message : String(error));
+      throw error;
+    }
+  }
+
+  
+  
 }
+

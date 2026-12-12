@@ -49,3 +49,8 @@ export type Block = Prisma.BlockModel
  * 
  */
 export type Transaction = Prisma.TransactionModel
+/**
+ * Model IndexCheckPoint
+ * 
+ */
+export type IndexCheckPoint = Prisma.IndexCheckPointModel

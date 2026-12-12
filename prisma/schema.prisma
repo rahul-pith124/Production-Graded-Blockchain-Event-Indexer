@@ -62,3 +62,15 @@ model Transaction {
   @@index([chainId, from])
   @@index([chainId, to])
 }
+
+model IndexCheckPoint {
+  id                 String  @id @default(uuid()) @db.Uuid
+  lastProcessedBlock BigInt
+  lastProcessedBlockHash String  @db.VarChar(66)
+  chainId            BigInt  @unique
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("index_check_points")
+}
