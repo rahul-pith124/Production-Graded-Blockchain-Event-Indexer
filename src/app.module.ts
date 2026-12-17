@@ -8,6 +8,8 @@ import { HealthModule } from './health/health.module';
 import { DatabaseModule } from './database/database.module';
 import { BlockModule } from './block/block.module';
 import { BlockchainModule } from './blockchain/blockchain.module';
+import {BullModule} from '@nestjs/bullmq'
+import { ConfigService } from '@nestjs/config';
 
 @Module({
   imports: [
@@ -15,11 +17,21 @@ import { BlockchainModule } from './blockchain/blockchain.module';
       isGlobal: true,
       validationSchema: envValidationSchema,
     }),
+    BullModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService)=>({
+        connection: {
+          host: configService.getOrThrow<string>('REDIS_HOST'),
+          port: configService.getOrThrow<number>('REDIS_PORT'),
+        }
+      })
+    }),
     InfrastructureModule,
     BlockModule,
     DatabaseModule,
     HealthModule,
     BlockchainModule,
+
   ],
   controllers: [AppController],
   providers: [AppService],

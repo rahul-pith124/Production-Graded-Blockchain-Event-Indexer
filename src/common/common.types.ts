@@ -30,3 +30,8 @@ export interface TransactionDetail {
     maxFeePerGas?: bigint
     maxPriorityFeePerGas?: bigint | undefined
 } 
+
+export interface IndexBlockJobData {
+    blockNumber: string,
+    chainId: string,
+}

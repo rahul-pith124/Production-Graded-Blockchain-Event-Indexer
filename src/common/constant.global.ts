@@ -10,3 +10,5 @@ export const TRANSACTION_TYPE_MAP: Record<
   eip4844: 3,
   eip7702: 4,
 };
+
+export const BLOCK_INDEXING_QUEUE = 'block-indexing';

@@ -6,12 +6,12 @@ A production-oriented EVM blockchain indexer built with **NestJS**, **TypeScript
 
 ## Project Progress
 
-**Overall Progress:** `4 / 11` Milestones Completed (~36% of Full Stack | ~55% of Backend)  
+**Overall Progress:** `5 / 11` Milestones Completed (~45% of Full Stack | ~63% of Backend)  
 **Target Pace:** `1–2.5 hours` per daily session
 
 | Area | Completed | Remaining | Status |
 | :--- | :---: | :---: | :--- |
-| **Backend Core & Indexer** | 4 | 4 | In Progress |
+| **Backend Core & Indexer** | 5 | 3 | In Progress |
 | **Frontend Explorer** | 0 | 2 | Planned |
 | **Deployment & Hosting** | 0 | 1 | Planned |
 
@@ -19,7 +19,7 @@ A production-oriented EVM blockchain indexer built with **NestJS**, **TypeScript
 
 ## What This Project Does
 
-1. **Sequential Block Ingestion:** Polls the Ethereum RPC (`viem`) on a configurable interval (`INDEXER_POLL_INTERVAL_MS`) and processes missed blocks sequentially in bounded batches (up to 10 blocks per cycle) without leaving gaps.
+1. **Queued & Sequential Block Ingestion:** Polls the Ethereum RPC (`viem`) on a configurable interval (`INDEXER_POLL_INTERVAL_MS`) and enqueues missed blocks into a Redis-backed **BullMQ** queue (`block-indexing`), where a sequential worker processes them with exponential backoff retries.
 2. **Atomic Persistence:** Saves each block, its transactions, and the `IndexCheckPoint` cursor inside a single PostgreSQL `$transaction` so block data and indexing state never drift out of sync.
 3. **Idempotent Processing:** Checks `(chainId, blockHash)` before inserting and handles concurrent `P2002` collisions gracefully so duplicate runs never crash or duplicate data.
 4. **Durable Cursor & Recovery:** Resumes from `lastProcessedBlock + 1` on restart (or from `INDEXER_START_BLOCK` / chain tip on a fresh database) and protects against backward cursor overwrites.
@@ -31,7 +31,7 @@ A production-oriented EVM blockchain indexer built with **NestJS**, **TypeScript
 
 - **Backend Framework:** NestJS 11 (TypeScript)
 - **Database & ORM:** PostgreSQL 17, Prisma 7 (`@prisma/adapter-pg`)
-- **Cache / Queue Infrastructure:** Redis 7
+- **Cache / Queue Infrastructure:** Redis 7, BullMQ (`@nestjs/bullmq`, `ioredis`)
 - **Blockchain RPC Client:** `viem`
 - **Validation:** `class-validator`, `class-transformer`, `joi`
 - **Containerization:** Docker & Docker Compose
@@ -123,15 +123,15 @@ npm run start:dev
 - [x] Add `getCheckPoint`, `getNextBlocktoIndex`, `getCheckpointStatus`, and `GET /api/v1/blockchain/checkpoint`
 - [x] Implement `indexBlockByNumber`, batched sequential `syncBlocks` (`isSyncing` lock, max 10 blocks/cycle), and recursive `setTimeout` polling with graceful shutdown (`OnModuleInit` / `OnModuleDestroy` + `app.enableShutdownHooks()`)
 
+#### Milestone 5: Redis Queues & Retries
+- [x] Install and configure BullMQ (`@nestjs/bullmq`, `bullmq`, `ioredis`) using the existing Redis setup
+- [x] Create `block-indexing` queue and `BlockIndexingProcessor` (`concurrency: 1`) with `@OnWorkerEvent('failed')` failure logging
+- [x] Wire `syncBlocks()` to enqueue block jobs with deterministic `jobId` deduplication and exponential backoff retries (`attempts: 5`, `delay: 2000`)
+- [x] Verify end-to-end live queue enqueueing and sequential worker processing
+
 ---
 
 ### Upcoming Backend Milestones
-
-#### Milestone 5: Redis Queues & Retries *(Session 5 — ~1.5–2 hrs)*
-- [ ] Install and configure BullMQ (`@nestjs/bullmq`, `bullmq`) using the existing Redis setup
-- [ ] Create a block-indexing queue and worker processor with exponential backoff retries for RPC failures and rate limits
-- [ ] Wire the poller (`syncBlocks`) to enqueue block ranges safely while preserving sequential checkpoint guarantees
-- [ ] Add failure logging and verify graceful worker shutdown + live retry behavior
 
 #### Milestone 6: Smart Contract Event Logs Indexing *(Session 6 — ~1.5–2 hrs)*
 - [ ] Add `EventLog` (`logs`) Prisma model + migration (relations to `Block` and `Transaction`, indexes on `address`, `topic0`, `(chainId, blockNumber)`)

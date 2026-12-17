@@ -4,6 +4,8 @@ import {
   OnModuleInit,
   OnModuleDestroy,
 } from '@nestjs/common';
+import { InjectQueue } from '@nestjs/bullmq';
+import { Queue } from 'bullmq';
 import { ConfigService } from '@nestjs/config';
 import {
   createPublicClient,
@@ -14,7 +16,8 @@ import {
 } from 'viem';
 import { BlockService } from 'src/block/block.service';
 import { mainnet } from 'viem/chains';
-import { TransactionDetail } from 'src/common/common.types';
+import { TransactionDetail,IndexBlockJobData } from 'src/common/common.types';
+import { BLOCK_INDEXING_QUEUE } from 'src/common/constant.global';
 
 @Injectable()
 export class BlockchainService implements OnModuleInit, OnModuleDestroy {
@@ -75,6 +78,8 @@ export class BlockchainService implements OnModuleInit, OnModuleDestroy {
   constructor(
     private readonly configService: ConfigService,
     private readonly blockService: BlockService,
+    @InjectQueue(BLOCK_INDEXING_QUEUE)
+    private readonly blockIndexingQueue: Queue<IndexBlockJobData>,
   ) {
     this.client = createPublicClient({
       chain: mainnet,
@@ -183,8 +188,18 @@ export class BlockchainService implements OnModuleInit, OnModuleDestroy {
       for (let blocknum = nextBlock; blocknum <= endBlock; blocknum++) {
         if (this.isShuttingDown) break;
 
-        await this.indexBlockByNumber(blocknum);
-        this.logger.log(`Indexed block : ${blocknum}`);
+        await this.blockIndexingQueue.add(
+          'index-job',
+          { blockNumber: blocknum.toString(), chainId: chainid.toString() },
+          {
+            jobId: `block-${chainid}-${blocknum}`,
+            attempts: 5,
+            backoff: { type: 'exponential', delay: 2000 },
+            removeOnComplete: true,
+            removeOnFail: false,
+          },
+        );
+        this.logger.log(`Queued Block: ${blocknum}`);
       }
     } catch (error) {
       this.logger.error(error instanceof Error ? error.message : String(error));
@@ -217,10 +232,9 @@ export class BlockchainService implements OnModuleInit, OnModuleDestroy {
   private scheduleNextPoll(delayMs?: number) {
     if (this.isShuttingDown) return;
 
-    const interval = delayMs ?? this.configService.getOrThrow<number>(
-      'INDEXER_POLL_INTERVAL_MS',
-      12000,
-    );
+    const interval =
+      delayMs ??
+      this.configService.getOrThrow<number>('INDEXER_POLL_INTERVAL_MS', 12000);
 
     this.pollTimer = setTimeout(() => {
       void this.syncBlocks().finally(() => {
