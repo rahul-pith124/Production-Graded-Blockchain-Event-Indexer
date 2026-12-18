@@ -12,27 +12,27 @@ import { BullModule } from '@nestjs/bullmq';
 import { ConfigService } from '@nestjs/config';
 
 @Module({
-  imports: [
-    ConfigModule.forRoot({
-      isGlobal: true,
-      validationSchema: envValidationSchema,
-    }),
-    BullModule.forRootAsync({
-      inject: [ConfigService],
-      useFactory: (configService: ConfigService) => ({
-        connection: {
-          host: configService.getOrThrow<string>('REDIS_HOST'),
-          port: configService.getOrThrow<number>('REDIS_PORT'),
-        },
-      }),
-    }),
-    InfrastructureModule,
-    BlockModule,
-    DatabaseModule,
-    HealthModule,
-    BlockchainModule,
-  ],
-  controllers: [AppController],
-  providers: [AppService],
+    imports: [
+        ConfigModule.forRoot({
+            isGlobal: true,
+            validationSchema: envValidationSchema,
+        }),
+        BullModule.forRootAsync({
+            inject: [ConfigService],
+            useFactory: (configService: ConfigService) => ({
+                connection: {
+                    host: configService.getOrThrow<string>('REDIS_HOST'),
+                    port: configService.getOrThrow<number>('REDIS_PORT'),
+                },
+            }),
+        }),
+        InfrastructureModule,
+        BlockModule,
+        DatabaseModule,
+        HealthModule,
+        BlockchainModule,
+    ],
+    controllers: [AppController],
+    providers: [AppService],
 })
 export class AppModule {}

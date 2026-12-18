@@ -4,8 +4,8 @@ import { HealthService } from './health.service';
 import { InfrastructureModule } from 'src/infrastructure/infrastructure.module';
 
 @Module({
-  controllers: [HealthController],
-  providers: [HealthService],
-  imports: [InfrastructureModule],
+    controllers: [HealthController],
+    providers: [HealthService],
+    imports: [InfrastructureModule],
 })
 export class HealthModule {}

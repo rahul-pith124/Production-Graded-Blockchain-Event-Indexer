@@ -9,11 +9,11 @@ A production-oriented EVM blockchain indexer built with **NestJS**, **TypeScript
 **Overall Progress:** `6 / 11` Milestones Completed (~55% of Full Stack | ~75% of Backend)  
 **Target Pace:** `1–2.5 hours` per daily session
 
-| Area | Completed | Remaining | Status |
-| :--- | :---: | :---: | :--- |
-| **Backend Core & Indexer** | 6 | 2 | In Progress |
-| **Frontend Explorer** | 0 | 2 | Planned |
-| **Deployment & Hosting** | 0 | 1 | Planned |
+| Area                       | Completed | Remaining | Status      |
+| :------------------------- | :-------: | :-------: | :---------- |
+| **Backend Core & Indexer** |     6     |     2     | In Progress |
+| **Frontend Explorer**      |     0     |     2     | Planned     |
+| **Deployment & Hosting**   |     0     |     1     | Planned     |
 
 ---
 
@@ -40,26 +40,28 @@ A production-oriented EVM blockchain indexer built with **NestJS**, **TypeScript
 
 ## Implemented Endpoints (`/api/v1`)
 
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `GET` | `/api/v1/health` | Verifies PostgreSQL and Redis connectivity |
-| `GET` | `/api/v1/blocks` | Lists stored blocks (`offset`, `limit`, `chainId` query params) |
-| `POST` | `/api/v1/blocks` | Manually inserts a single block |
-| `POST` | `/api/v1/blocks/bulk` | Manually inserts multiple blocks |
-| `GET` | `/api/v1/blockchain/latest-block` | Fetches current chain tip block number via RPC |
-| `GET` | `/api/v1/blockchain/latest-block-details` | Fetches and indexes the latest block with transactions |
-| `GET` | `/api/v1/blockchain/checkpoint` | Returns cursor state (`lastProcessedBlock`, `nextBlockToIndex`, `latestBlock`, `blocksBehind`) |
+| Method | Endpoint                                  | Description                                                                                    |
+| :----- | :---------------------------------------- | :--------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/v1/health`                          | Verifies PostgreSQL and Redis connectivity                                                     |
+| `GET`  | `/api/v1/blocks`                          | Lists stored blocks (`offset`, `limit`, `chainId` query params)                                |
+| `POST` | `/api/v1/blocks`                          | Manually inserts a single block                                                                |
+| `POST` | `/api/v1/blocks/bulk`                     | Manually inserts multiple blocks                                                               |
+| `GET`  | `/api/v1/blockchain/latest-block`         | Fetches current chain tip block number via RPC                                                 |
+| `GET`  | `/api/v1/blockchain/latest-block-details` | Fetches and indexes the latest block with transactions                                         |
+| `GET`  | `/api/v1/blockchain/checkpoint`           | Returns cursor state (`lastProcessedBlock`, `nextBlockToIndex`, `latestBlock`, `blocksBehind`) |
 
 ---
 
 ## Local Setup & Running
 
 ### 1. Start Infrastructure (PostgreSQL + Redis)
+
 ```bash
 docker compose up -d
 ```
 
 ### 2. Configure Environment Variables
+
 Copy `.env.example` to `.env` and set your `ETHEREUM_RPC_URL` (plus optional indexer settings):
 
 ```env
@@ -84,6 +86,7 @@ INDEXER_POLL_INTERVAL_MS=12000
 ```
 
 ### 3. Install, Migrate & Run
+
 ```bash
 npm install
 npx prisma migrate dev
@@ -100,36 +103,42 @@ npm run start:dev
 ### Completed Milestones
 
 #### Milestone 1: Project Foundation & Infrastructure
+
 - [x] NestJS setup with `/api/v1` global prefix and global `ValidationPipe`
 - [x] Joi `.env` validation (`src/config/env.validation.ts`)
 - [x] Docker Compose setup (PostgreSQL 17 + Redis 7) and `InfrastructureModule`
 - [x] Health check endpoint (`GET /api/v1/health`)
 
 #### Milestone 2: Core Schema, Block APIs & RPC Ingestion
+
 - [x] `Block` and `Transaction` Prisma models + migrations
 - [x] Block endpoints (`GET /api/v1/blocks`, `POST /api/v1/blocks`, `POST /api/v1/blocks/bulk`)
 - [x] `viem` `PublicClient` setup and `GET /api/v1/blockchain/latest-block`
 - [x] Atomic block + transaction persistence (`saveBlockWithTransactions`) and `GET /api/v1/blockchain/latest-block-details`
 
 #### Milestone 3: Idempotency & Service Refactoring
+
 - [x] Pre-insert idempotency check on `(chainId, blockHash)` with sorted transactions
 - [x] `P2002` concurrent-insert fallback and consistent `{ block, transactions }` return shape
 - [x] Full `BigInt` serialization in `SerializedBlock` (`gasLimit`, `gasUsed`, `baseFeePerGas`)
 - [x] Extract pure helpers (`src/block/block.helper.ts`) and constants (`src/common/constant.global.ts`)
 
 #### Milestone 4: Durable Checkpoint & Continuous Sequential Polling
+
 - [x] Add `IndexCheckPoint` model (`chainId @unique`, `lastProcessedBlock`, `lastProcessedBlockHash`) + migrations
 - [x] Unify empty and non-empty block persistence inside `$transaction` with atomic forward-only checkpoint updates
 - [x] Add `getCheckPoint`, `getNextBlocktoIndex`, `getCheckpointStatus`, and `GET /api/v1/blockchain/checkpoint`
 - [x] Implement `indexBlockByNumber`, batched sequential `syncBlocks` (`isSyncing` lock, max 10 blocks/cycle), and recursive `setTimeout` polling with graceful shutdown (`OnModuleInit` / `OnModuleDestroy` + `app.enableShutdownHooks()`)
 
 #### Milestone 5: Redis Queues & Retries
+
 - [x] Install and configure BullMQ (`@nestjs/bullmq`, `bullmq`, `ioredis`) using the existing Redis setup
 - [x] Create `block-indexing` queue and `BlockIndexingProcessor` (`concurrency: 1`) with `@OnWorkerEvent('failed')` failure logging
 - [x] Wire `syncBlocks()` to enqueue block jobs with deterministic `jobId` deduplication and exponential backoff retries (`attempts: 5`, `delay: 2000`)
 - [x] Verify end-to-end live queue enqueueing and sequential worker processing
 
 #### Milestone 6: Smart Contract Event Logs Indexing
+
 - [x] Add `EventLog` (`logs`) Prisma model + migration (relations to `Block` and `Transaction`, indexes on `address`, `topic0`, `(chainId, blockNumber)`)
 - [x] Fetch block logs via `viem` `getLogs({ blockHash })` and map `address`, `topic0..topic3`, `data`, `logIndex`, `transactionHash`
 - [x] Persist event logs atomically inside `saveBlockWithTransactions` `$transaction` and return `eventLogs` across all paths
@@ -139,13 +148,15 @@ npm run start:dev
 
 ### Upcoming Backend Milestones
 
-#### Milestone 7: Chain Reorganization (Reorg) Handling *(Session 7 — ~2 hrs)*
+#### Milestone 7: Chain Reorganization (Reorg) Handling _(Session 7 — ~2 hrs)_
+
 - [ ] Verify `newBlock.parentHash === checkpoint.lastProcessedBlockHash` before advancing the cursor
 - [ ] Implement common-ancestor walkback when a parent hash mismatch is detected
 - [ ] Mark orphaned blocks as `isCanonical = false` atomically and rewind `IndexCheckPoint` to the common ancestor
 - [ ] Write unit/integration tests simulating 1-block and multi-block reorgs
 
-#### Milestone 8: Frontend-Ready Query APIs, CORS & Test Cleanup *(Session 8 — ~1.5–2 hrs)*
+#### Milestone 8: Frontend-Ready Query APIs, CORS & Test Cleanup _(Session 8 — ~1.5–2 hrs)_
+
 - [ ] Add `serializeTransaction` and `serializeEventLog` helpers for JSON-safe `BigInt` responses
 - [ ] Implement `GET /api/v1/blocks/:blockNumber` (single canonical block with its transactions and logs)
 - [ ] Implement `GET /api/v1/transactions` (pagination + `from`, `to`, `blockNumber` filters) and `GET /api/v1/transactions/:hash`
@@ -156,16 +167,19 @@ npm run start:dev
 
 ### Upcoming Frontend & Deployment Milestones
 
-#### Milestone 9: Frontend Setup & Live Indexer Dashboard *(Session 9 — ~2 hrs)*
+#### Milestone 9: Frontend Setup & Live Indexer Dashboard _(Session 9 — ~2 hrs)_
+
 - [ ] Initialize React / Next.js frontend project with clean component structure and API client
 - [ ] Build Live Indexer Overview page: chain health, checkpoint cursor (`lastProcessedBlock`, `latestBlock`, `blocksBehind`), and auto-refreshing latest blocks table
 
-#### Milestone 10: Explorer Views (Blocks, Transactions & Event Logs) *(Session 10 — ~2–2.5 hrs)*
+#### Milestone 10: Explorer Views (Blocks, Transactions & Event Logs) _(Session 10 — ~2–2.5 hrs)_
+
 - [ ] Build Blocks list (paginated) and Block Detail page (`/blocks/:blockNumber`) showing block metadata, transactions, and logs
 - [ ] Build Transactions Explorer with `from` / `to` address filter and Transaction Detail view
 - [ ] Build Event Logs Explorer with contract `address` and `topic0` filtering + formatted log viewer
 
-#### Milestone 11: Production Dockerization & Free VPS Hosting *(Session 11 — ~2 hrs)*
+#### Milestone 11: Production Dockerization & Free VPS Hosting _(Session 11 — ~2 hrs)_
+
 - [ ] Add `DATABASE_URL` / `REDIS_URL` env support and production Dockerfiles / Compose setup
 - [ ] Deploy Postgres + Redis + Backend + Frontend on a free VPS (or free PaaS + Neon/Upstash stack)
 - [ ] Configure Caddy/Nginx reverse proxy + free domain (`DuckDNS` / `sslip.io`) with automatic HTTPS and run end-to-end verification
