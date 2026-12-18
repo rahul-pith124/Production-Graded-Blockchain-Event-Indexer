@@ -111,6 +111,109 @@ export class BlockchainService implements OnModuleInit, OnModuleDestroy {
         };
     }
 
+    private async persistFetchedBlock(blockDetails: Block<bigint, true>) {
+        if (blockDetails.hash === null) {
+            throw new Error('Block hash is null');
+        }
+
+        const logs = await this.client.getLogs({
+            blockHash: blockDetails.hash,
+        });
+
+        const {
+            blockDetails: mappedBlock,
+            transactionDetails,
+            eventLogDetails,
+        } = this.mapBlockAndTransactions(
+            blockDetails,
+            blockDetails.transactions,
+            logs,
+            mainnet.id,
+        );
+
+        return this.blockService.saveBlockWithTransactions(
+            mappedBlock,
+            transactionDetails,
+            eventLogDetails,
+        );
+    }
+
+    private async handleReorg(
+        chainId: bigint,
+        lastProcessedBlock: bigint,
+        newBlockNumber: bigint,
+    ): Promise<void> {
+        this.logger.warn(
+            `Reorg detected on chain ${chainId} at block ${newBlockNumber}. Searching for common ancestor from block ${lastProcessedBlock}...`,
+        );
+
+        let cursor = lastProcessedBlock;
+        let steps = 0;
+        const MAX_REORG_DEPTH = 64;
+        let ancestorBlock: { blockNumber: bigint; blockHash: string } | null =
+            null;
+
+        while (cursor >= 0n && steps < MAX_REORG_DEPTH) {
+            const { data: dbBlock } =
+                await this.blockService.getCanonicalBlockByNumber(
+                    chainId,
+                    cursor,
+                );
+
+            if (!dbBlock) {
+                break;
+            }
+
+            const rpcBlock = await this.client.getBlock({
+                blockNumber: cursor,
+                includeTransactions: false,
+            });
+
+            if (
+                rpcBlock.hash &&
+                rpcBlock.hash.toLowerCase() === dbBlock.blockHash.toLowerCase()
+            ) {
+                ancestorBlock = {
+                    blockNumber: dbBlock.blockNumber,
+                    blockHash: dbBlock.blockHash,
+                };
+                break;
+            }
+
+            cursor--;
+            steps++;
+        }
+
+        if (!ancestorBlock) {
+            throw new Error(
+                `Reorg walkback failed on chain ${chainId}: no common ancestor found within ${MAX_REORG_DEPTH} blocks`,
+            );
+        }
+
+        const rolledBackCount = await this.blockService.rollBackToBlock(
+            chainId,
+            ancestorBlock.blockNumber,
+            ancestorBlock.blockHash,
+        );
+
+        this.logger.warn(
+            `Rolled back ${rolledBackCount} orphaned block(s) to common ancestor ${ancestorBlock.blockNumber} (${ancestorBlock.blockHash})`,
+        );
+
+        for (
+            let blockNum = ancestorBlock.blockNumber + 1n;
+            blockNum < newBlockNumber;
+            blockNum++
+        ) {
+            const block = await this.client.getBlock({
+                blockNumber: blockNum,
+                includeTransactions: true,
+            });
+            await this.persistFetchedBlock(block);
+            this.logger.log(`Re-indexed block ${blockNum} after reorg`);
+        }
+    }
+
     constructor(
         private readonly configService: ConfigService,
         private readonly blockService: BlockService,
@@ -139,25 +242,24 @@ export class BlockchainService implements OnModuleInit, OnModuleDestroy {
             if (latestBlockDetailds.hash === null)
                 throw new Error('Block hash is null');
 
-            const logs = await this.client.getLogs({
-                blockHash: latestBlockDetailds.hash,
-            });
+            const chainId = BigInt(mainnet.id);
+            const { data: currentCheckPoint } =
+                await this.blockService.getCheckPoint(chainId);
 
-            const { blockDetails, transactionDetails, eventLogDetails } =
-                this.mapBlockAndTransactions(
-                    latestBlockDetailds,
-                    latestBlockDetailds.transactions,
-                    logs,
-                    mainnet.id,
+            if (
+                currentCheckPoint !== null &&
+                blockNumber === currentCheckPoint.lastProcessedBlock + 1n &&
+                latestBlockDetailds.parentHash.toLowerCase() !==
+                    currentCheckPoint.lastProcessedBlockHash.toLowerCase()
+            ) {
+                await this.handleReorg(
+                    chainId,
+                    currentCheckPoint.lastProcessedBlock,
+                    blockNumber,
                 );
+            }
 
-            const result = await this.blockService.saveBlockWithTransactions(
-                blockDetails,
-                transactionDetails,
-                eventLogDetails,
-            );
-
-            return result;
+            return await this.persistFetchedBlock(latestBlockDetailds);
         } catch (error: unknown) {
             this.logger.error(
                 error instanceof Error ? error.message : String(error),

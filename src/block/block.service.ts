@@ -279,4 +279,99 @@ export class BlockService {
             throw error;
         }
     }
+
+    async getCanonicalBlockByNumber(chainId: bigint, blockNumber: bigint) {
+        try {
+            const block = await this.prisma.block.findFirst({
+                where: {
+                    chainId: chainId,
+                    blockNumber: blockNumber,
+                    isCanonical: true,
+                },
+            });
+
+            return {
+                data: block,
+            };
+        } catch (error) {
+            this.logger.error(
+                error instanceof Error ? error.message : String(error),
+            );
+            throw error;
+        }
+    }
+
+    async rollBackToBlock(
+        chainId: bigint,
+        ancestorBlockNumber: bigint,
+        ancestorBlockHash: string,
+    ) {
+        try {
+            const tx = await this.prisma.$transaction(async (tx) => {
+                const orphanedBlockIds = await tx.block.findMany({
+                    where: {
+                        chainId: chainId,
+                        isCanonical: true,
+                        blockNumber: {
+                            gt: ancestorBlockNumber,
+                        },
+                    },
+                    select: { id: true },
+                });
+
+                const ids = orphanedBlockIds.map((b) => b.id);
+
+                if (orphanedBlockIds.length > 0) {
+                    await tx.eventLog.deleteMany({
+                        where: {
+                            blockId: {
+                                in: ids,
+                            },
+                        },
+                    });
+
+                    await tx.transaction.deleteMany({
+                        where: {
+                            blockId: {
+                                in: ids,
+                            },
+                        },
+                    });
+
+                    await tx.block.updateMany({
+                        where: {
+                            id: {
+                                in: ids,
+                            },
+                        },
+                        data: {
+                            isCanonical: false,
+                        },
+                    });
+                }
+
+                await tx.indexCheckPoint.upsert({
+                    where: { chainId },
+                    create: {
+                        chainId: chainId,
+                        lastProcessedBlock: ancestorBlockNumber,
+                        lastProcessedBlockHash: ancestorBlockHash,
+                    },
+                    update: {
+                        lastProcessedBlock: ancestorBlockNumber,
+                        lastProcessedBlockHash: ancestorBlockHash,
+                    },
+                });
+
+                return ids.length;
+            });
+
+            return tx;
+        } catch (error) {
+            this.logger.error(
+                error instanceof Error ? error.message : String(error),
+            );
+            throw error;
+        }
+    }
 }

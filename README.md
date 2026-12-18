@@ -6,12 +6,12 @@ A production-oriented EVM blockchain indexer built with **NestJS**, **TypeScript
 
 ## Project Progress
 
-**Overall Progress:** `6 / 11` Milestones Completed (~55% of Full Stack | ~75% of Backend)  
+**Overall Progress:** `7 / 11` Milestones Completed (~64% of Full Stack | ~88% of Backend)  
 **Target Pace:** `1–2.5 hours` per daily session
 
 | Area                       | Completed | Remaining | Status      |
 | :------------------------- | :-------: | :-------: | :---------- |
-| **Backend Core & Indexer** |     6     |     2     | In Progress |
+| **Backend Core & Indexer** |     7     |     1     | In Progress |
 | **Frontend Explorer**      |     0     |     2     | Planned     |
 | **Deployment & Hosting**   |     0     |     1     | Planned     |
 
@@ -144,24 +144,25 @@ npm run start:dev
 - [x] Persist event logs atomically inside `saveBlockWithTransactions` `$transaction` and return `eventLogs` across all paths
 - [x] Verify live indexing of blocks + transactions + event logs in PostgreSQL
 
+#### Milestone 7: Chain Reorganization (Reorg) Handling
+
+- [x] Verify `newBlock.parentHash === checkpoint.lastProcessedBlockHash` before advancing the cursor
+- [x] Implement common-ancestor walkback (`MAX_REORG_DEPTH = 64`) when a parent hash mismatch is detected
+- [x] Mark orphaned blocks as `isCanonical = false`, clean orphaned logs/transactions atomically, rewind `IndexCheckPoint`, and re-index the canonical branch
+- [x] Write Jest unit tests simulating 1-block and multi-block reorgs (`blockchain.service.spec.ts` & `block.service.spec.ts`)
+
 ---
 
 ### Upcoming Backend Milestones
 
-#### Milestone 7: Chain Reorganization (Reorg) Handling _(Session 7 — ~2 hrs)_
-
-- [ ] Verify `newBlock.parentHash === checkpoint.lastProcessedBlockHash` before advancing the cursor
-- [ ] Implement common-ancestor walkback when a parent hash mismatch is detected
-- [ ] Mark orphaned blocks as `isCanonical = false` atomically and rewind `IndexCheckPoint` to the common ancestor
-- [ ] Write unit/integration tests simulating 1-block and multi-block reorgs
-
-#### Milestone 8: Frontend-Ready Query APIs, CORS & Test Cleanup _(Session 8 — ~1.5–2 hrs)_
+#### Milestone 8: Frontend-Ready Query APIs & CORS _(Session 8 — ~1.5–2 hrs)_
 
 - [ ] Add `serializeTransaction` and `serializeEventLog` helpers for JSON-safe `BigInt` responses
 - [ ] Implement `GET /api/v1/blocks/:blockNumber` (single canonical block with its transactions and logs)
 - [ ] Implement `GET /api/v1/transactions` (pagination + `from`, `to`, `blockNumber` filters) and `GET /api/v1/transactions/:hash`
 - [ ] Implement `GET /api/v1/logs` (pagination + contract `address`, `topic0`, `blockNumber` filters)
-- [ ] Enable CORS in `src/main.ts` (`app.enableCors()`) and fix Jest `src/` path resolution (`blockchain.service.spec.ts` / `blockchain.controller.spec.ts`)
+- [ ] Enable CORS in `src/main.ts` (`app.enableCors()`)
+- [x] Fix Jest `src/` & `.js` ESM path resolution (`blockchain.service.spec.ts`, `blockchain.controller.spec.ts`, `block.service.spec.ts`)
 
 ---
 
