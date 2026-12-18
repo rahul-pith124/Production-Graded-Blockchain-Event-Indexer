@@ -1,0 +1,109 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Block {
+  id               String  @id @default(uuid()) @db.Uuid
+  chainId          BigInt
+  blockNumber      BigInt
+  blockHash        String  @db.VarChar(66)
+  parentHash       String  @db.VarChar(66)
+  blockTimestamp   BigInt
+  isCanonical      Boolean @default(true)
+  feeRecipient     String? @db.VarChar(42)
+  gasLimit         BigInt?
+  gasUsed          BigInt?
+  baseFeePerGas    BigInt?
+  stateRoot        String? @db.VarChar(66)
+  transactionsRoot String? @db.VarChar(66)
+  receiptsRoot     String? @db.VarChar(66)
+  logsBloom        String? @db.VarChar(514)
+  extraData        String? @db.VarChar(66)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  transactions Transaction[]
+  eventLogs    EventLog[]
+
+  @@unique([chainId, blockHash])
+  @@index([chainId, blockNumber])
+  @@map("blocks")
+}
+
+model Transaction {
+  id                   String  @id @default(uuid()) @db.Uuid
+  chainId              BigInt
+  blockId              String  @db.Uuid
+  transactionHash      String  @db.VarChar(66)
+  transactionIndex     Int
+  from                 String  @db.VarChar(42)
+  to                   String? @db.VarChar(42)
+  value                String
+  nonce                BigInt
+  gas                  BigInt
+  gasPrice             BigInt?
+  input                String  @db.Text
+  transactionType      Int?
+  maxFeePerGas         BigInt?
+  maxPriorityFeePerGas BigInt?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  block     Block      @relation(fields: [blockId], references: [id])
+  eventLogs EventLog[]
+
+  @@unique([chainId, transactionHash])
+  @@unique([blockId, transactionIndex])
+  @@index([chainId, from])
+  @@index([chainId, to])
+}
+
+model IndexCheckPoint {
+  id                     String @id @default(uuid()) @db.Uuid
+  lastProcessedBlock     BigInt
+  lastProcessedBlockHash String @db.VarChar(66)
+  chainId                BigInt @unique
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("index_check_points")
+}
+
+model EventLog {
+  id               String  @id @default(uuid()) @db.Uuid
+  chainId          BigInt
+  blockId          String  @db.Uuid
+  transactionId    String  @db.Uuid
+  blockNumber      BigInt
+  blockHash        String  @db.VarChar(66)
+  transactionHash  String  @db.VarChar(66)
+  transactionIndex Int
+  logIndex         Int
+  address          String  @db.VarChar(42)
+  topic0           String? @db.VarChar(66)
+  topic1           String? @db.VarChar(66)
+  topic2           String? @db.VarChar(66)
+  topic3           String? @db.VarChar(66)
+  data             String  @db.Text
+  removed          Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  block       Block       @relation(fields: [blockId], references: [id])
+  transaction Transaction @relation(fields: [transactionId], references: [id])
+
+  @@unique([blockId, logIndex])
+  @@index([chainId, address])
+  @@index([chainId, topic0])
+  @@index([chainId, blockNumber])
+  @@map("logs")
+}

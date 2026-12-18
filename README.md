@@ -1,98 +1,185 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Production-Grade Blockchain Event Indexer
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+A production-oriented EVM blockchain indexer built with **NestJS**, **TypeScript**, **Prisma 7**, **PostgreSQL 17**, **Redis 7**, and **viem**. It fetches Ethereum blocks and transactions from an RPC node, persists them atomically and idempotently in PostgreSQL, maintains a durable indexing cursor, polls sequentially for new blocks, and exposes versioned REST APIs under `/api/v1`.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+---
 
-## Description
+## Project Progress
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+**Overall Progress:** `6 / 11` Milestones Completed (~55% of Full Stack | ~75% of Backend)  
+**Target Pace:** `1–2.5 hours` per daily session
 
-## Project setup
+| Area                       | Completed | Remaining | Status      |
+| :------------------------- | :-------: | :-------: | :---------- |
+| **Backend Core & Indexer** |     6     |     2     | In Progress |
+| **Frontend Explorer**      |     0     |     2     | Planned     |
+| **Deployment & Hosting**   |     0     |     1     | Planned     |
 
-```bash
-$ npm install
-```
+---
 
-## Compile and run the project
+## What This Project Does
 
-```bash
-# development
-$ npm run start
+1. **Queued & Sequential Block Ingestion:** Polls the Ethereum RPC (`viem`) on a configurable interval (`INDEXER_POLL_INTERVAL_MS`) and enqueues missed blocks into a Redis-backed **BullMQ** queue (`block-indexing`), where a sequential worker processes them with exponential backoff retries.
+2. **Atomic Persistence:** Saves each block, its transactions, its smart contract event logs (`logs`), and the `IndexCheckPoint` cursor inside a single PostgreSQL `$transaction` so block data, logs, and indexing state never drift out of sync.
+3. **Idempotent Processing:** Checks `(chainId, blockHash)` before inserting and handles concurrent `P2002` collisions gracefully so duplicate runs never crash or duplicate data.
+4. **Durable Cursor & Recovery:** Resumes from `lastProcessedBlock + 1` on restart (or from `INDEXER_START_BLOCK` / chain tip on a fresh database) and protects against backward cursor overwrites.
+5. **Versioned REST APIs:** Exposes health checks, block queries (with `BigInt`-safe string serialization), manual block ingestion endpoints, and live checkpoint lag metrics.
 
-# watch mode
-$ npm run start:dev
+---
 
-# production mode
-$ npm run start:prod
-```
+## Tech Stack
 
-## Run tests
+- **Backend Framework:** NestJS 11 (TypeScript)
+- **Database & ORM:** PostgreSQL 17, Prisma 7 (`@prisma/adapter-pg`)
+- **Cache / Queue Infrastructure:** Redis 7, BullMQ (`@nestjs/bullmq`, `ioredis`)
+- **Blockchain RPC Client:** `viem`
+- **Validation:** `class-validator`, `class-transformer`, `joi`
+- **Containerization:** Docker & Docker Compose
 
-```bash
-# unit tests
-$ npm run test
+---
 
-# e2e tests
-$ npm run test:e2e
+## Implemented Endpoints (`/api/v1`)
 
-# test coverage
-$ npm run test:cov
-```
+| Method | Endpoint                                  | Description                                                                                    |
+| :----- | :---------------------------------------- | :--------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/v1/health`                          | Verifies PostgreSQL and Redis connectivity                                                     |
+| `GET`  | `/api/v1/blocks`                          | Lists stored blocks (`offset`, `limit`, `chainId` query params)                                |
+| `POST` | `/api/v1/blocks`                          | Manually inserts a single block                                                                |
+| `POST` | `/api/v1/blocks/bulk`                     | Manually inserts multiple blocks                                                               |
+| `GET`  | `/api/v1/blockchain/latest-block`         | Fetches current chain tip block number via RPC                                                 |
+| `GET`  | `/api/v1/blockchain/latest-block-details` | Fetches and indexes the latest block with transactions                                         |
+| `GET`  | `/api/v1/blockchain/checkpoint`           | Returns cursor state (`lastProcessedBlock`, `nextBlockToIndex`, `latestBlock`, `blocksBehind`) |
 
-## Deployment
+---
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+## Local Setup & Running
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+### 1. Start Infrastructure (PostgreSQL + Redis)
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+docker compose up -d
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+### 2. Configure Environment Variables
 
-## Resources
+Copy `.env.example` to `.env` and set your `ETHEREUM_RPC_URL` (plus optional indexer settings):
 
-Check out a few resources that may come in handy when working with NestJS:
+```env
+NODE_ENV=development
+APP_PORT=3000
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+DATABASE_HOST=localhost
+DATABASE_PORT=5432
+DATABASE_NAME=blockchain_indexer
+DATABASE_USER=postgres
+DATABASE_PASSWORD=postgres
 
-## Support
+REDIS_HOST=localhost
+REDIS_PORT=6379
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+ETHEREUM_RPC_URL=https://eth-mainnet.g.alchemy.com/v2/YOUR_KEY
 
-## Stay in touch
+# Optional Indexer Settings
+INDEXER_START_BLOCK=26614287
+INDEXER_ENABLED=true
+INDEXER_POLL_INTERVAL_MS=12000
+```
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+### 3. Install, Migrate & Run
 
-## License
+```bash
+npm install
+npx prisma migrate dev
+npm run build
+npm run start:dev
+```
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+---
+
+## Milestones & Task Tracker
+
+> Updated on every milestone/commit to track completed work vs remaining scope.
+
+### Completed Milestones
+
+#### Milestone 1: Project Foundation & Infrastructure
+
+- [x] NestJS setup with `/api/v1` global prefix and global `ValidationPipe`
+- [x] Joi `.env` validation (`src/config/env.validation.ts`)
+- [x] Docker Compose setup (PostgreSQL 17 + Redis 7) and `InfrastructureModule`
+- [x] Health check endpoint (`GET /api/v1/health`)
+
+#### Milestone 2: Core Schema, Block APIs & RPC Ingestion
+
+- [x] `Block` and `Transaction` Prisma models + migrations
+- [x] Block endpoints (`GET /api/v1/blocks`, `POST /api/v1/blocks`, `POST /api/v1/blocks/bulk`)
+- [x] `viem` `PublicClient` setup and `GET /api/v1/blockchain/latest-block`
+- [x] Atomic block + transaction persistence (`saveBlockWithTransactions`) and `GET /api/v1/blockchain/latest-block-details`
+
+#### Milestone 3: Idempotency & Service Refactoring
+
+- [x] Pre-insert idempotency check on `(chainId, blockHash)` with sorted transactions
+- [x] `P2002` concurrent-insert fallback and consistent `{ block, transactions }` return shape
+- [x] Full `BigInt` serialization in `SerializedBlock` (`gasLimit`, `gasUsed`, `baseFeePerGas`)
+- [x] Extract pure helpers (`src/block/block.helper.ts`) and constants (`src/common/constant.global.ts`)
+
+#### Milestone 4: Durable Checkpoint & Continuous Sequential Polling
+
+- [x] Add `IndexCheckPoint` model (`chainId @unique`, `lastProcessedBlock`, `lastProcessedBlockHash`) + migrations
+- [x] Unify empty and non-empty block persistence inside `$transaction` with atomic forward-only checkpoint updates
+- [x] Add `getCheckPoint`, `getNextBlocktoIndex`, `getCheckpointStatus`, and `GET /api/v1/blockchain/checkpoint`
+- [x] Implement `indexBlockByNumber`, batched sequential `syncBlocks` (`isSyncing` lock, max 10 blocks/cycle), and recursive `setTimeout` polling with graceful shutdown (`OnModuleInit` / `OnModuleDestroy` + `app.enableShutdownHooks()`)
+
+#### Milestone 5: Redis Queues & Retries
+
+- [x] Install and configure BullMQ (`@nestjs/bullmq`, `bullmq`, `ioredis`) using the existing Redis setup
+- [x] Create `block-indexing` queue and `BlockIndexingProcessor` (`concurrency: 1`) with `@OnWorkerEvent('failed')` failure logging
+- [x] Wire `syncBlocks()` to enqueue block jobs with deterministic `jobId` deduplication and exponential backoff retries (`attempts: 5`, `delay: 2000`)
+- [x] Verify end-to-end live queue enqueueing and sequential worker processing
+
+#### Milestone 6: Smart Contract Event Logs Indexing
+
+- [x] Add `EventLog` (`logs`) Prisma model + migration (relations to `Block` and `Transaction`, indexes on `address`, `topic0`, `(chainId, blockNumber)`)
+- [x] Fetch block logs via `viem` `getLogs({ blockHash })` and map `address`, `topic0..topic3`, `data`, `logIndex`, `transactionHash`
+- [x] Persist event logs atomically inside `saveBlockWithTransactions` `$transaction` and return `eventLogs` across all paths
+- [x] Verify live indexing of blocks + transactions + event logs in PostgreSQL
+
+---
+
+### Upcoming Backend Milestones
+
+#### Milestone 7: Chain Reorganization (Reorg) Handling _(Session 7 — ~2 hrs)_
+
+- [ ] Verify `newBlock.parentHash === checkpoint.lastProcessedBlockHash` before advancing the cursor
+- [ ] Implement common-ancestor walkback when a parent hash mismatch is detected
+- [ ] Mark orphaned blocks as `isCanonical = false` atomically and rewind `IndexCheckPoint` to the common ancestor
+- [ ] Write unit/integration tests simulating 1-block and multi-block reorgs
+
+#### Milestone 8: Frontend-Ready Query APIs, CORS & Test Cleanup _(Session 8 — ~1.5–2 hrs)_
+
+- [ ] Add `serializeTransaction` and `serializeEventLog` helpers for JSON-safe `BigInt` responses
+- [ ] Implement `GET /api/v1/blocks/:blockNumber` (single canonical block with its transactions and logs)
+- [ ] Implement `GET /api/v1/transactions` (pagination + `from`, `to`, `blockNumber` filters) and `GET /api/v1/transactions/:hash`
+- [ ] Implement `GET /api/v1/logs` (pagination + contract `address`, `topic0`, `blockNumber` filters)
+- [ ] Enable CORS in `src/main.ts` (`app.enableCors()`) and fix Jest `src/` path resolution (`blockchain.service.spec.ts` / `blockchain.controller.spec.ts`)
+
+---
+
+### Upcoming Frontend & Deployment Milestones
+
+#### Milestone 9: Frontend Setup & Live Indexer Dashboard _(Session 9 — ~2 hrs)_
+
+- [ ] Initialize React / Next.js frontend project with clean component structure and API client
+- [ ] Build Live Indexer Overview page: chain health, checkpoint cursor (`lastProcessedBlock`, `latestBlock`, `blocksBehind`), and auto-refreshing latest blocks table
+
+#### Milestone 10: Explorer Views (Blocks, Transactions & Event Logs) _(Session 10 — ~2–2.5 hrs)_
+
+- [ ] Build Blocks list (paginated) and Block Detail page (`/blocks/:blockNumber`) showing block metadata, transactions, and logs
+- [ ] Build Transactions Explorer with `from` / `to` address filter and Transaction Detail view
+- [ ] Build Event Logs Explorer with contract `address` and `topic0` filtering + formatted log viewer
+
+#### Milestone 11: Production Dockerization & Free VPS Hosting _(Session 11 — ~2 hrs)_
+
+- [ ] Add `DATABASE_URL` / `REDIS_URL` env support and production Dockerfiles / Compose setup
+- [ ] Deploy Postgres + Redis + Backend + Frontend on a free VPS (or free PaaS + Neon/Upstash stack)
+- [ ] Configure Caddy/Nginx reverse proxy + free domain (`DuckDNS` / `sslip.io`) with automatic HTTPS and run end-to-end verification
