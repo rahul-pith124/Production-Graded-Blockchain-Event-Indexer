@@ -3,9 +3,7 @@ import { InfrastructureService } from '../infrastructure/infrastructure.service'
 
 @Injectable()
 export class HealthService {
-  constructor(
-    private readonly infrastructureService: InfrastructureService,
-  ) {}
+  constructor(private readonly infrastructureService: InfrastructureService) {}
 
   async getHealth() {
     const [database, redis] = await Promise.all([

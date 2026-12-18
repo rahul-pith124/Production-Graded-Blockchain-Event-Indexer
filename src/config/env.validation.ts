@@ -23,9 +23,9 @@ export const envValidationSchema = Joi.object({
 
   ETHEREUM_RPC_URL: Joi.string().uri().required(),
 
- INDEXER_START_BLOCK: Joi.string().pattern(/^\d+$/).optional(),
+  INDEXER_START_BLOCK: Joi.string().pattern(/^\d+$/).optional(),
 
- INDEXER_ENABLED: Joi.boolean().default(true),
+  INDEXER_ENABLED: Joi.boolean().default(true),
 
- INDEXER_POLL_INTERVAL_MS: Joi.number().integer().min(100).default(12000)
+  INDEXER_POLL_INTERVAL_MS: Joi.number().integer().min(100).default(12000),
 });

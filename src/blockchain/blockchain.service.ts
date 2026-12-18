@@ -13,10 +13,15 @@ import {
   PublicClient,
   Block,
   Transaction,
+  Log,
 } from 'viem';
 import { BlockService } from 'src/block/block.service';
 import { mainnet } from 'viem/chains';
-import { TransactionDetail,IndexBlockJobData } from 'src/common/common.types';
+import {
+  TransactionDetail,
+  IndexBlockJobData,
+  EventLogDetail,
+} from 'src/common/common.types';
 import { BLOCK_INDEXING_QUEUE } from 'src/common/constant.global';
 
 @Injectable()
@@ -30,6 +35,7 @@ export class BlockchainService implements OnModuleInit, OnModuleDestroy {
   private mapBlockAndTransactions(
     blockDetails: Block,
     transactionDetails: Transaction[],
+    logDetails: Log[],
     chainId: number,
   ) {
     const blockMappedData = {
@@ -69,9 +75,39 @@ export class BlockchainService implements OnModuleInit, OnModuleDestroy {
       });
     }
 
+    const eventLogMappedData: EventLogDetail[] = [];
+
+    for (const log of logDetails) {
+      if (
+        log.blockNumber === null ||
+        log.transactionHash === null ||
+        log.blockHash === null ||
+        log.transactionIndex === null ||
+        log.logIndex === null
+      )
+        throw new Error('Log is null ');
+
+      eventLogMappedData.push({
+        chainId: BigInt(chainId),
+        blockNumber: log.blockNumber,
+        blockHash: log.blockHash,
+        transactionHash: log.transactionHash,
+        transactionIndex: log.transactionIndex,
+        logIndex: log.logIndex,
+        address: log.address,
+        data: log.data,
+        topic0: log.topics[0] ?? null,
+        topic1: log.topics[1] ?? null,
+        topic2: log.topics[2] ?? null,
+        topic3: log.topics[3] ?? null,
+        removed: log.removed,
+      });
+    }
+
     return {
       blockDetails: blockMappedData,
       transactionDetails: transactionMappedData,
+      eventLogDetails: eventLogMappedData,
     };
   }
 
@@ -99,15 +135,26 @@ export class BlockchainService implements OnModuleInit, OnModuleDestroy {
         blockNumber: blockNumber,
         includeTransactions: true,
       });
-      const { blockDetails, transactionDetails } = this.mapBlockAndTransactions(
-        latestBlockDetailds,
-        latestBlockDetailds.transactions,
-        mainnet.id,
-      );
+
+      if (latestBlockDetailds.hash === null)
+        throw new Error('Block hash is null');
+
+      const logs = await this.client.getLogs({
+        blockHash: latestBlockDetailds.hash,
+      });
+
+      const { blockDetails, transactionDetails, eventLogDetails } =
+        this.mapBlockAndTransactions(
+          latestBlockDetailds,
+          latestBlockDetailds.transactions,
+          logs,
+          mainnet.id,
+        );
 
       const result = await this.blockService.saveBlockWithTransactions(
         blockDetails,
         transactionDetails,
+        eventLogDetails,
       );
 
       return result;

@@ -3,7 +3,11 @@ import { PrismaService } from '../database/prisma.service';
 import { CreateBlockDto } from './dto/create-block.dto';
 import { Prisma } from '../generated/prisma/client';
 import { GetBlocksDto } from './dto/get-blocks.dto';
-import { BlockDetail, TransactionDetail } from '../common/common.types';
+import {
+  BlockDetail,
+  EventLogDetail,
+  TransactionDetail,
+} from '../common/common.types';
 import {
   handlePrismaError,
   SerializedBlock,
@@ -11,8 +15,8 @@ import {
   toBlockCreateInput,
   toCreateInput,
   toTransactionCreateManyInput,
+  toEventLogCreateManyInput,
 } from './block.helper';
-import { toHex } from 'viem';
 
 export type { SerializedBlock } from './block.helper';
 
@@ -92,6 +96,11 @@ export class BlockService {
             transactionIndex: 'asc',
           },
         },
+        eventLogs: {
+          orderBy: {
+            logIndex: 'asc',
+          },
+        },
       },
     });
 
@@ -99,16 +108,18 @@ export class BlockService {
       return null;
     }
 
-    const { transactions, ...block } = existingBlock;
+    const { transactions, eventLogs, ...block } = existingBlock;
     return {
       block: serializeBlock(block),
       transactions,
+      eventLogs,
     };
   }
 
   async saveBlockWithTransactions(
     blockDetail: BlockDetail,
     transactionDetails: TransactionDetail[],
+    eventLogDetails: EventLogDetail[],
   ) {
     try {
       if (blockDetail.blockNumber === null || blockDetail.blockHash === null) {
@@ -153,6 +164,38 @@ export class BlockService {
               })
             : [];
 
+        const txIdsByHash = new Map<string, string>();
+
+        for (const transaction of transactions) {
+          txIdsByHash.set(
+            transaction.transactionHash.toLowerCase(),
+            transaction.id,
+          );
+        }
+
+        const eventLogs =
+          eventLogDetails.length > 0
+            ? await tx.eventLog.createManyAndReturn({
+                data: eventLogDetails.map((data) => {
+                  const transactionId = txIdsByHash.get(
+                    data.transactionHash.toLowerCase(),
+                  );
+
+                  if (!transactionId)
+                    throw new Error(
+                      `transaction hash not found for ${data.transactionHash}`,
+                    );
+
+                  return toEventLogCreateManyInput(
+                    data,
+                    block.chainId,
+                    block.id,
+                    transactionId,
+                  );
+                }),
+              })
+            : [];
+
         const currentCheckPoint = await tx.indexCheckPoint.findUnique({
           where: { chainId: block.chainId },
         });
@@ -165,9 +208,7 @@ export class BlockService {
               lastProcessedBlockHash: block.blockHash,
             },
           });
-        } else if (
-          block.blockNumber > currentCheckPoint.lastProcessedBlock
-        ) {
+        } else if (block.blockNumber > currentCheckPoint.lastProcessedBlock) {
           await tx.indexCheckPoint.update({
             where: {
               chainId: block.chainId,
@@ -179,12 +220,13 @@ export class BlockService {
           });
         }
 
-        return { block, transactions };
+        return { block, transactions, eventLogs };
       });
 
       return {
         block: serializeBlock(tx.block),
         transactions: tx.transactions,
+        eventLogs: tx.eventLogs,
       };
     } catch (error) {
       if (
@@ -225,8 +267,4 @@ export class BlockService {
       throw error;
     }
   }
-
-  
-  
 }
-

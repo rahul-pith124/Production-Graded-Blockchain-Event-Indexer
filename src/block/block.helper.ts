@@ -1,5 +1,9 @@
 import { ConflictException } from '@nestjs/common';
-import { BlockDetail, TransactionDetail } from '../common/common.types';
+import {
+  BlockDetail,
+  EventLogDetail,
+  TransactionDetail,
+} from '../common/common.types';
 import { TRANSACTION_TYPE_MAP } from '../common/constant.global';
 import { Block, Prisma } from '../generated/prisma/client';
 import { CreateBlockDto } from './dto/create-block.dto';
@@ -114,5 +118,36 @@ export function toTransactionCreateManyInput(
     transactionType: TRANSACTION_TYPE_MAP[transaction.transactionType] ?? null,
     maxFeePerGas: transaction.maxFeePerGas,
     maxPriorityFeePerGas: transaction.maxPriorityFeePerGas,
+  };
+}
+
+export function toEventLogCreateManyInput(
+  eventLog: EventLogDetail,
+  chainId: bigint,
+  blockId: string,
+  transactionId: string,
+): Prisma.EventLogCreateManyInput {
+  if (eventLog.logIndex == null || !eventLog.address) {
+    throw new Error(
+      `Cannot save event log ${eventLog.logIndex} without logIndex and address`,
+    );
+  }
+
+  return {
+    chainId,
+    blockId,
+    transactionId,
+    blockNumber: eventLog.blockNumber,
+    blockHash: eventLog.blockHash,
+    transactionHash: eventLog.transactionHash,
+    transactionIndex: eventLog.transactionIndex,
+    logIndex: eventLog.logIndex,
+    address: eventLog.address,
+    data: eventLog.data,
+    topic0: eventLog?.topic0,
+    topic1: eventLog.topic1,
+    topic2: eventLog.topic2,
+    topic3: eventLog.topic3,
+    removed: eventLog.removed,
   };
 }

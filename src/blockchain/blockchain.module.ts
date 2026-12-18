@@ -9,6 +9,9 @@ import { BlockIndexingProcessor } from './block-indexing.processor';
 @Module({
   providers: [BlockchainService, BlockIndexingProcessor],
   controllers: [BlockchainController],
-  imports: [BlockModule, BullModule.registerQueue({name: BLOCK_INDEXING_QUEUE})]
+  imports: [
+    BlockModule,
+    BullModule.registerQueue({ name: BLOCK_INDEXING_QUEUE }),
+  ],
 })
 export class BlockchainModule {}

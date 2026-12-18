@@ -6,12 +6,12 @@ A production-oriented EVM blockchain indexer built with **NestJS**, **TypeScript
 
 ## Project Progress
 
-**Overall Progress:** `5 / 11` Milestones Completed (~45% of Full Stack | ~63% of Backend)  
+**Overall Progress:** `6 / 11` Milestones Completed (~55% of Full Stack | ~75% of Backend)  
 **Target Pace:** `1–2.5 hours` per daily session
 
 | Area | Completed | Remaining | Status |
 | :--- | :---: | :---: | :--- |
-| **Backend Core & Indexer** | 5 | 3 | In Progress |
+| **Backend Core & Indexer** | 6 | 2 | In Progress |
 | **Frontend Explorer** | 0 | 2 | Planned |
 | **Deployment & Hosting** | 0 | 1 | Planned |
 
@@ -20,7 +20,7 @@ A production-oriented EVM blockchain indexer built with **NestJS**, **TypeScript
 ## What This Project Does
 
 1. **Queued & Sequential Block Ingestion:** Polls the Ethereum RPC (`viem`) on a configurable interval (`INDEXER_POLL_INTERVAL_MS`) and enqueues missed blocks into a Redis-backed **BullMQ** queue (`block-indexing`), where a sequential worker processes them with exponential backoff retries.
-2. **Atomic Persistence:** Saves each block, its transactions, and the `IndexCheckPoint` cursor inside a single PostgreSQL `$transaction` so block data and indexing state never drift out of sync.
+2. **Atomic Persistence:** Saves each block, its transactions, its smart contract event logs (`logs`), and the `IndexCheckPoint` cursor inside a single PostgreSQL `$transaction` so block data, logs, and indexing state never drift out of sync.
 3. **Idempotent Processing:** Checks `(chainId, blockHash)` before inserting and handles concurrent `P2002` collisions gracefully so duplicate runs never crash or duplicate data.
 4. **Durable Cursor & Recovery:** Resumes from `lastProcessedBlock + 1` on restart (or from `INDEXER_START_BLOCK` / chain tip on a fresh database) and protects against backward cursor overwrites.
 5. **Versioned REST APIs:** Exposes health checks, block queries (with `BigInt`-safe string serialization), manual block ingestion endpoints, and live checkpoint lag metrics.
@@ -129,15 +129,15 @@ npm run start:dev
 - [x] Wire `syncBlocks()` to enqueue block jobs with deterministic `jobId` deduplication and exponential backoff retries (`attempts: 5`, `delay: 2000`)
 - [x] Verify end-to-end live queue enqueueing and sequential worker processing
 
+#### Milestone 6: Smart Contract Event Logs Indexing
+- [x] Add `EventLog` (`logs`) Prisma model + migration (relations to `Block` and `Transaction`, indexes on `address`, `topic0`, `(chainId, blockNumber)`)
+- [x] Fetch block logs via `viem` `getLogs({ blockHash })` and map `address`, `topic0..topic3`, `data`, `logIndex`, `transactionHash`
+- [x] Persist event logs atomically inside `saveBlockWithTransactions` `$transaction` and return `eventLogs` across all paths
+- [x] Verify live indexing of blocks + transactions + event logs in PostgreSQL
+
 ---
 
 ### Upcoming Backend Milestones
-
-#### Milestone 6: Smart Contract Event Logs Indexing *(Session 6 — ~1.5–2 hrs)*
-- [ ] Add `EventLog` (`logs`) Prisma model + migration (relations to `Block` and `Transaction`, indexes on `address`, `topic0`, `(chainId, blockNumber)`)
-- [ ] Fetch logs / transaction receipts via `viem` and map `address`, `topics`, `data`, `logIndex`, `transactionHash`
-- [ ] Persist event logs atomically inside `saveBlockWithTransactions` `$transaction`
-- [ ] Verify live indexing of blocks + transactions + event logs in PostgreSQL
 
 #### Milestone 7: Chain Reorganization (Reorg) Handling *(Session 7 — ~2 hrs)*
 - [ ] Verify `newBlock.parentHash === checkpoint.lastProcessedBlockHash` before advancing the cursor

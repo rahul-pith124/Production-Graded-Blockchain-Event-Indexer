@@ -29,6 +29,7 @@ model Block {
   updatedAt DateTime @updatedAt
 
   transactions Transaction[]
+  eventLogs    EventLog[]
 
   @@unique([chainId, blockHash])
   @@index([chainId, blockNumber])
@@ -55,7 +56,8 @@ model Transaction {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  block Block @relation(fields: [blockId], references: [id])
+  block     Block      @relation(fields: [blockId], references: [id])
+  eventLogs EventLog[]
 
   @@unique([chainId, transactionHash])
   @@unique([blockId, transactionIndex])
@@ -64,13 +66,44 @@ model Transaction {
 }
 
 model IndexCheckPoint {
-  id                 String  @id @default(uuid()) @db.Uuid
-  lastProcessedBlock BigInt
-  lastProcessedBlockHash String  @db.VarChar(66)
-  chainId            BigInt  @unique
+  id                     String @id @default(uuid()) @db.Uuid
+  lastProcessedBlock     BigInt
+  lastProcessedBlockHash String @db.VarChar(66)
+  chainId                BigInt @unique
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@map("index_check_points")
+}
+
+model EventLog {
+  id               String  @id @default(uuid()) @db.Uuid
+  chainId          BigInt
+  blockId          String  @db.Uuid
+  transactionId    String  @db.Uuid
+  blockNumber      BigInt
+  blockHash        String  @db.VarChar(66)
+  transactionHash  String  @db.VarChar(66)
+  transactionIndex Int
+  logIndex         Int
+  address          String  @db.VarChar(42)
+  topic0           String? @db.VarChar(66)
+  topic1           String? @db.VarChar(66)
+  topic2           String? @db.VarChar(66)
+  topic3           String? @db.VarChar(66)
+  data             String  @db.Text
+  removed          Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  block       Block       @relation(fields: [blockId], references: [id])
+  transaction Transaction @relation(fields: [transactionId], references: [id])
+
+  @@unique([blockId, logIndex])
+  @@index([chainId, address])
+  @@index([chainId, topic0])
+  @@index([chainId, blockNumber])
+  @@map("logs")
 }
