@@ -8,6 +8,8 @@ import { HealthModule } from './health/health.module';
 import { DatabaseModule } from './database/database.module';
 import { BlockModule } from './block/block.module';
 import { BlockchainModule } from './blockchain/blockchain.module';
+import { TransactionModule } from './transaction/transaction.module';
+import { EventLogModule } from './event-log/event-log.module';
 import { BullModule } from '@nestjs/bullmq';
 import { ConfigService } from '@nestjs/config';
 
@@ -31,6 +33,8 @@ import { ConfigService } from '@nestjs/config';
         DatabaseModule,
         HealthModule,
         BlockchainModule,
+        TransactionModule,
+        EventLogModule,
     ],
     controllers: [AppController],
     providers: [AppService],

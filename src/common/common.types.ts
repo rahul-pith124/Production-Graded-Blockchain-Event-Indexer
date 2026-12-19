@@ -51,3 +51,22 @@ export interface EventLogDetail {
     data: `0x${string}`;
     removed: boolean;
 }
+
+export interface PaginatedResponse<T> {
+    data: T[];
+    pagination: {
+        offset: number;
+        limit: number;
+        total: number;
+    };
+}
+
+export interface PaginatedResponse<T> {
+    data: T[];
+    pagination: {
+        offset: number;
+        limit: number;
+        total: number;
+    };
+}
+

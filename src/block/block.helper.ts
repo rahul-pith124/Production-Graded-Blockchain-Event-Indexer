@@ -5,7 +5,12 @@ import {
     TransactionDetail,
 } from '../common/common.types';
 import { TRANSACTION_TYPE_MAP } from '../common/constant.global';
-import { Block, Prisma } from '../generated/prisma/client';
+import {
+    Block,
+    EventLog,
+    Prisma,
+    Transaction,
+} from '../generated/prisma/client';
 import { CreateBlockDto } from './dto/create-block.dto';
 
 export type SerializedBlock = Omit<
@@ -23,6 +28,28 @@ export type SerializedBlock = Omit<
     gasLimit: string | null;
     gasUsed: string | null;
     baseFeePerGas: string | null;
+};
+
+export type SerializedTransaction = Omit<
+    Transaction,
+    | 'chainId'
+    | 'nonce'
+    | 'gas'
+    | 'gasPrice'
+    | 'maxFeePerGas'
+    | 'maxPriorityFeePerGas'
+> & {
+    chainId: string;
+    nonce: string;
+    gas: string;
+    gasPrice: string | null;
+    maxFeePerGas: string | null;
+    maxPriorityFeePerGas: string | null;
+};
+
+export type SerializedEventLog = Omit<EventLog, 'chainId' | 'blockNumber'> & {
+    chainId: string;
+    blockNumber: string;
 };
 
 /** Maps a manual CreateBlockDto payload into a Prisma block insert input. */
@@ -48,6 +75,31 @@ export function serializeBlock(block: Block): SerializedBlock {
         gasLimit: block.gasLimit?.toString() ?? null,
         gasUsed: block.gasUsed?.toString() ?? null,
         baseFeePerGas: block.baseFeePerGas?.toString() ?? null,
+    };
+}
+
+/** Converts BigInt fields on a Transaction record to strings for JSON serialization. */
+export function serializeTransaction(
+    transaction: Transaction,
+): SerializedTransaction {
+    return {
+        ...transaction,
+        chainId: transaction.chainId.toString(),
+        nonce: transaction.nonce.toString(),
+        gas: transaction.gas.toString(),
+        gasPrice: transaction.gasPrice?.toString() ?? null,
+        maxFeePerGas: transaction.maxFeePerGas?.toString() ?? null,
+        maxPriorityFeePerGas:
+            transaction.maxPriorityFeePerGas?.toString() ?? null,
+    };
+}
+
+/** Converts BigInt fields on an EventLog record to strings for JSON serialization. */
+export function serializeEventLog(eventLog: EventLog): SerializedEventLog {
+    return {
+        ...eventLog,
+        chainId: eventLog.chainId.toString(),
+        blockNumber: eventLog.blockNumber.toString(),
     };
 }
 

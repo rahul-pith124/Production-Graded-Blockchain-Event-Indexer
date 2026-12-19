@@ -1,4 +1,5 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { mainnet } from 'viem/chains';
 import { PrismaService } from '../database/prisma.service';
 import { CreateBlockDto } from './dto/create-block.dto';
 import { Prisma } from '../generated/prisma/client';
@@ -11,14 +12,28 @@ import {
 import {
     handlePrismaError,
     SerializedBlock,
+    SerializedEventLog,
+    SerializedTransaction,
     serializeBlock,
+    serializeEventLog,
+    serializeTransaction,
     toBlockCreateInput,
     toCreateInput,
     toTransactionCreateManyInput,
     toEventLogCreateManyInput,
 } from './block.helper';
 
-export type { SerializedBlock } from './block.helper';
+export type {
+    SerializedBlock,
+    SerializedEventLog,
+    SerializedTransaction,
+} from './block.helper';
+
+export interface BlockWithDetailsResponse {
+    block: SerializedBlock;
+    transactions: SerializedTransaction[];
+    eventLogs: SerializedEventLog[];
+}
 
 export interface CreateBlocksResponse {
     count: number;
@@ -31,19 +46,59 @@ export class BlockService {
     private readonly logger = new Logger(BlockService.name);
 
     async findAll(query: GetBlocksDto): Promise<SerializedBlock[]> {
-        const chainFilter = query.chainId
-            ? { chainId: BigInt(query.chainId) }
-            : {};
+        const where: Prisma.BlockWhereInput = {
+            isCanonical: true,
+            ...(query.chainId ? { chainId: BigInt(query.chainId) } : {}),
+        };
         const blocks = await this.prisma.block.findMany({
             orderBy: {
                 blockNumber: 'desc',
             },
-            where: chainFilter,
+            where,
             skip: query.offset,
             take: query.limit,
         });
 
         return blocks.map((block) => serializeBlock(block));
+    }
+
+    async findByBlockNumber(
+        blockNumber: string,
+        chainId?: string,
+    ): Promise<BlockWithDetailsResponse> {
+        const resolvedChainId = chainId ? BigInt(chainId) : BigInt(mainnet.id);
+        const block = await this.prisma.block.findFirst({
+            where: {
+                chainId: resolvedChainId,
+                blockNumber: BigInt(blockNumber),
+                isCanonical: true,
+            },
+            include: {
+                transactions: {
+                    orderBy: {
+                        transactionIndex: 'asc',
+                    },
+                },
+                eventLogs: {
+                    orderBy: {
+                        logIndex: 'asc',
+                    },
+                },
+            },
+        });
+
+        if (!block) {
+            throw new NotFoundException(
+                `Canonical block ${blockNumber} not found`,
+            );
+        }
+
+        const { transactions, eventLogs, ...blockData } = block;
+        return {
+            block: serializeBlock(blockData),
+            transactions: transactions.map((tx) => serializeTransaction(tx)),
+            eventLogs: eventLogs.map((log) => serializeEventLog(log)),
+        };
     }
 
     async create(createBlockDto: CreateBlockDto): Promise<SerializedBlock> {
@@ -113,8 +168,8 @@ export class BlockService {
         const { transactions, eventLogs, ...block } = existingBlock;
         return {
             block: serializeBlock(block),
-            transactions,
-            eventLogs,
+            transactions: transactions.map((tx) => serializeTransaction(tx)),
+            eventLogs: eventLogs.map((log) => serializeEventLog(log)),
         };
     }
 
@@ -232,8 +287,10 @@ export class BlockService {
 
             return {
                 block: serializeBlock(tx.block),
-                transactions: tx.transactions,
-                eventLogs: tx.eventLogs,
+                transactions: tx.transactions.map((item) =>
+                    serializeTransaction(item),
+                ),
+                eventLogs: tx.eventLogs.map((log) => serializeEventLog(log)),
             };
         } catch (error) {
             if (
