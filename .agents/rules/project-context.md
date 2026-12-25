@@ -24,8 +24,7 @@ We are building a full-stack **Production-Grade Blockchain Event Indexer** (`Pro
 - **Primary Keys:** Always use `UUID` (`@id @default(uuid()) @db.Uuid`) for internal database IDs.
 - **BigInt Handling:** Store chain IDs, block numbers, gas fields, and timestamps as `BigInt` in PostgreSQL, and `value` (Wei) as `String`. Always serialize `BigInt` fields to `string` before returning JSON responses (`serializeBlock`, `serializeTransaction`, `serializeEventLog` in `src/block/block.helper.ts`).
 - **Separation of Responsibilities:**
-    - `BlockchainService` (`src/blockchain/`): Handles RPC connections via `viem`, recursive `setTimeout` polling (`syncBlocks`), BullMQ job enqueueing, and reorg walkback (`handleReorg`).
-    - `BlockIndexingProcessor` (`src/blockchain/block-indexing.processor.ts`): BullMQ worker (`concurrency: 1`) processing `block-indexing` jobs with retries/backoff.
+    - `BlockchainService` (`src/blockchain/`): Handles multi-chain RPC connections via `viem`, recursive `setTimeout` polling (`syncBlocks`), per-chain BullMQ `Queue`/`Worker` management (`block-indexing-<chainId>`, `concurrency: 1` per chain, retries/backoff), and reorg walkback (`handleReorg`).
     - `BlockService` (`src/block/`): Handles Prisma queries, idempotent atomic `$transaction` persistence (`Block` + `Transaction` + `EventLog` + forward-only `IndexCheckPoint`), and `rollBackToBlock`.
     - `TransactionService` (`src/transaction/`) & `EventLogService` (`src/event-log/`): Canonical paginated query APIs with case-insensitive hex filtering.
     - `DatabaseModule` (`src/database/`) & `InfrastructureModule` (`src/infrastructure/`).
@@ -50,7 +49,7 @@ We are building a full-stack **Production-Grade Blockchain Event Indexer** (`Pro
     - `GET /api/v1/transactions` (`offset`, `limit`, `from`, `to`, `address`, `blockNumber`, `chainId`)
     - `GET /api/v1/transactions/:hash` (`{ transaction, blockNumber, blockHash, blockTimestamp, eventLogs }`)
     - `GET /api/v1/logs` (`offset`, `limit`, `address`, `topic0`, `blockNumber`, `transactionHash`, `chainId`)
-    - `GET /api/v1/blockchain/latest-block`, `GET /api/v1/blockchain/latest-block-details`, `GET /api/v1/blockchain/checkpoint`
+    - `GET /api/v1/blockchain/chains`, `GET /api/v1/blockchain/checkpoints`, `GET /api/v1/blockchain/latest-block`, `GET /api/v1/blockchain/latest-block-details`, `GET /api/v1/blockchain/checkpoint` (multi-chain via `SUPPORTED_CHAINS` in `src/config/chains.config.ts`: Ethereum, Sepolia, Base, Arbitrum, Polygon)
 
 ## 5. Current Step & Immediate Next Tasks
 

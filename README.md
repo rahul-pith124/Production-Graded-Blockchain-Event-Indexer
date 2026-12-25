@@ -1,6 +1,6 @@
 # Production-Grade Blockchain Event Indexer
 
-A production-oriented EVM blockchain indexer built with **NestJS**, **TypeScript**, **Prisma 7**, **PostgreSQL 17**, **Redis 7**, and **viem**. It fetches Ethereum blocks and transactions from an RPC node, persists them atomically and idempotently in PostgreSQL, maintains a durable indexing cursor, polls sequentially for new blocks, and exposes versioned REST APIs under `/api/v1`.
+A production-oriented multi-chain EVM blockchain indexer built with **NestJS**, **TypeScript**, **Prisma 7**, **PostgreSQL 17**, **Redis 7**, and **viem**. It fetches blocks, transactions, and smart contract event logs across configured EVM chains, persists them atomically and idempotently in PostgreSQL, handles chain reorganizations, and exposes fast versioned REST APIs under `/api/v1`.
 
 ---
 
@@ -19,11 +19,11 @@ A production-oriented EVM blockchain indexer built with **NestJS**, **TypeScript
 
 ## What This Project Does
 
-1. **Queued & Sequential Block Ingestion:** Polls the Ethereum RPC (`viem`) on a configurable interval (`INDEXER_POLL_INTERVAL_MS`) and enqueues missed blocks into a Redis-backed **BullMQ** queue (`block-indexing`), where a sequential worker processes them with exponential backoff retries.
-2. **Atomic Persistence:** Saves each block, its transactions, its smart contract event logs (`logs`), and the `IndexCheckPoint` cursor inside a single PostgreSQL `$transaction` so block data, logs, and indexing state never drift out of sync.
+1. **Multi-Chain Parallel Queues & Sequential Workers:** Polls configured EVM chains (`src/config/chains.config.ts`) via `viem` on `INDEXER_POLL_INTERVAL_MS` and bulk-enqueues up to `INDEXER_BATCH_SIZE` blocks per poll into independent per-chain Redis **BullMQ** queues (`block-indexing-<chainId>`), each processed sequentially (`concurrency: 1`) with exponential backoff retries.
+2. **Low-Latency RPC & DB Persistence:** Fetches block details and event logs concurrently (`Promise.all` with `blockHash` verification fallback), caches `latestBlock` (`4s` TTL + in-flight deduplication) for fast status endpoints, and uses lightweight worker writes (`createMany`) inside PostgreSQL `$transaction` blocks alongside `IndexCheckPoint`.
 3. **Idempotent Processing:** Checks `(chainId, blockHash)` before inserting and handles concurrent `P2002` collisions gracefully so duplicate runs never crash or duplicate data.
-4. **Durable Cursor & Recovery:** Resumes from `lastProcessedBlock + 1` on restart (or from `INDEXER_START_BLOCK` / chain tip on a fresh database) and protects against backward cursor overwrites.
-5. **Versioned REST APIs:** Exposes health checks, block queries (with `BigInt`-safe string serialization), manual block ingestion endpoints, and live checkpoint lag metrics.
+4. **Durable Cursor & Reorg Recovery:** Resumes from `lastProcessedBlock + 1` on restart (or from per-chain `*_START_BLOCK` / chain tip on a fresh database), detects parent-hash mismatches, walks back to the common ancestor, and rolls back orphaned data atomically.
+5. **Versioned REST APIs:** Exposes health checks (`OnApplicationShutdown` pool/Redis cleanup), indexed block/transaction/event-log queries backed by composite PostgreSQL indexes and `BigInt`-safe serialization, and live multi-chain checkpoint metrics.
 
 ---
 
@@ -50,9 +50,11 @@ A production-oriented EVM blockchain indexer built with **NestJS**, **TypeScript
 | `GET`  | `/api/v1/transactions`                    | Lists paginated canonical transactions (`from`, `to`, `address`, `blockNumber`, `chainId`)     |
 | `GET`  | `/api/v1/transactions/:hash`              | Fetches a single canonical transaction with block metadata and its event logs                  |
 | `GET`  | `/api/v1/logs`                            | Lists paginated canonical event logs (`address`, `topic0`, `blockNumber`, `transactionHash`)   |
-| `GET`  | `/api/v1/blockchain/latest-block`         | Fetches current chain tip block number via RPC                                                 |
-| `GET`  | `/api/v1/blockchain/latest-block-details` | Fetches and indexes the latest block with transactions and logs                                |
-| `GET`  | `/api/v1/blockchain/checkpoint`           | Returns cursor state (`lastProcessedBlock`, `nextBlockToIndex`, `latestBlock`, `blocksBehind`) |
+| `GET`  | `/api/v1/blockchain/chains`               | Lists active configured EVM chains (`chainId`, `name`, `nativeSymbol`, `explorerUrl`)          |
+| `GET`  | `/api/v1/blockchain/latest-block`         | Fetches current chain tip block number via RPC (supports optional `?chainId=`)                 |
+| `GET`  | `/api/v1/blockchain/latest-block-details` | Fetches and indexes the latest block with transactions and logs (supports optional `?chainId=`) |
+| `GET`  | `/api/v1/blockchain/checkpoint`           | Returns cursor state for a chain (`?chainId=`, defaults to primary configured chain)           |
+| `GET`  | `/api/v1/blockchain/checkpoints`          | Returns cursor states across all active configured chains                                      |
 
 ---
 
@@ -81,12 +83,25 @@ DATABASE_PASSWORD=postgres
 REDIS_HOST=localhost
 REDIS_PORT=6379
 
+# Configure one or more EVM RPC URLs (at least one is required)
 ETHEREUM_RPC_URL=https://eth-mainnet.g.alchemy.com/v2/YOUR_KEY
+# SEPOLIA_RPC_URL=https://eth-sepolia.g.alchemy.com/v2/YOUR_KEY
+# BASE_RPC_URL=https://base-mainnet.g.alchemy.com/v2/YOUR_KEY
+# ARBITRUM_RPC_URL=https://arb-mainnet.g.alchemy.com/v2/YOUR_KEY
+# POLYGON_RPC_URL=https://polygon-mainnet.g.alchemy.com/v2/YOUR_KEY
+# OPTIMISM_RPC_URL=https://opt-mainnet.g.alchemy.com/v2/YOUR_KEY
 
-# Optional Indexer Settings
-INDEXER_START_BLOCK=26614287
+# Optional Start Blocks & Polling Settings
+# INDEXER_START_BLOCK=
+# ETHEREUM_START_BLOCK=
+# SEPOLIA_START_BLOCK=
+# BASE_START_BLOCK=
+# ARBITRUM_START_BLOCK=
+# POLYGON_START_BLOCK=
+# OPTIMISM_START_BLOCK=
 INDEXER_ENABLED=true
-INDEXER_POLL_INTERVAL_MS=12000
+INDEXER_POLL_INTERVAL_MS=3000
+INDEXER_BATCH_SIZE=15
 ```
 
 ### 3. Install, Migrate & Run
@@ -163,6 +178,7 @@ npm run start:dev
 - [x] Implement `GET /api/v1/logs` (pagination + contract `address`, `topic0`, `blockNumber`, `transactionHash` filters)
 - [x] Enable CORS in `src/main.ts` (`app.enableCors()`) and add unit tests for `BlockService`, `TransactionService`, and `EventLogService`
 - [x] Fix Jest `src/` & `.js` ESM path resolution (`blockchain.service.spec.ts`, `blockchain.controller.spec.ts`, `block.service.spec.ts`)
+- [x] Upgrade to multi-chain independent per-chain BullMQ queues/workers (`block-indexing-<chainId>`), bulk enqueueing (`INDEXER_BATCH_SIZE`), concurrent `getBlock` + `getLogs` RPC fetches, `latestBlock` TTL cache, composite PostgreSQL query indexes, `PrismaPg` pool tuning, and graceful `OnApplicationShutdown` cleanup (6 suites, 20 unit tests passing)
 
 ---
 

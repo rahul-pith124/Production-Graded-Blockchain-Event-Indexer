@@ -177,6 +177,7 @@ export class BlockService {
         blockDetail: BlockDetail,
         transactionDetails: TransactionDetail[],
         eventLogDetails: EventLogDetail[],
+        includeDetails = true,
     ) {
         try {
             if (
@@ -188,16 +189,39 @@ export class BlockService {
                 );
             }
 
-            const existingBlock = await this.findExistingBlockWithTransactions(
-                blockDetail.chainId,
-                blockDetail.blockHash,
-            );
+            if (includeDetails) {
+                const existingBlock =
+                    await this.findExistingBlockWithTransactions(
+                        blockDetail.chainId,
+                        blockDetail.blockHash,
+                    );
 
-            if (existingBlock) {
-                this.logger.debug(
-                    `Block ${blockDetail.blockNumber} (${blockDetail.blockHash}) already exists, skipping insert`,
-                );
-                return existingBlock;
+                if (existingBlock) {
+                    this.logger.debug(
+                        `Block ${blockDetail.blockNumber} (${blockDetail.blockHash}) already exists, skipping insert`,
+                    );
+                    return existingBlock;
+                }
+            } else {
+                const existingBlock = await this.prisma.block.findUnique({
+                    where: {
+                        chainId_blockHash: {
+                            chainId: blockDetail.chainId,
+                            blockHash: blockDetail.blockHash,
+                        },
+                    },
+                });
+
+                if (existingBlock) {
+                    this.logger.debug(
+                        `Block ${blockDetail.blockNumber} (${blockDetail.blockHash}) already exists, skipping insert`,
+                    );
+                    return {
+                        block: serializeBlock(existingBlock),
+                        transactions: [],
+                        eventLogs: [],
+                    };
+                }
             }
 
             const blockData = toBlockCreateInput({
@@ -211,50 +235,90 @@ export class BlockService {
                     data: blockData,
                 });
 
-                const transactions =
-                    transactionDetails.length > 0
-                        ? await tx.transaction.createManyAndReturn({
-                              data: transactionDetails.map((transaction) =>
-                                  toTransactionCreateManyInput(
-                                      transaction,
-                                      blockDetail.chainId,
-                                      block.id,
-                                  ),
-                              ),
-                          })
-                        : [];
-
+                let insertedTxs: SerializedTransaction[] = [];
                 const txIdsByHash = new Map<string, string>();
 
-                for (const transaction of transactions) {
-                    txIdsByHash.set(
-                        transaction.transactionHash.toLowerCase(),
-                        transaction.id,
+                if (transactionDetails.length > 0) {
+                    const txCreateData = transactionDetails.map((transaction) =>
+                        toTransactionCreateManyInput(
+                            transaction,
+                            blockDetail.chainId,
+                            block.id,
+                        ),
                     );
+
+                    if (includeDetails) {
+                        const transactions =
+                            await tx.transaction.createManyAndReturn({
+                                data: txCreateData,
+                            });
+                        for (const transaction of transactions) {
+                            txIdsByHash.set(
+                                transaction.transactionHash.toLowerCase(),
+                                transaction.id,
+                            );
+                        }
+                        insertedTxs = transactions.map((item) =>
+                            serializeTransaction(item),
+                        );
+                    } else if (eventLogDetails.length > 0) {
+                        const transactions =
+                            await tx.transaction.createManyAndReturn({
+                                data: txCreateData,
+                                select: {
+                                    id: true,
+                                    transactionHash: true,
+                                },
+                            });
+                        for (const transaction of transactions) {
+                            txIdsByHash.set(
+                                transaction.transactionHash.toLowerCase(),
+                                transaction.id,
+                            );
+                        }
+                    } else {
+                        await tx.transaction.createMany({
+                            data: txCreateData,
+                        });
+                    }
                 }
 
-                const eventLogs =
-                    eventLogDetails.length > 0
-                        ? await tx.eventLog.createManyAndReturn({
-                              data: eventLogDetails.map((data) => {
-                                  const transactionId = txIdsByHash.get(
-                                      data.transactionHash.toLowerCase(),
-                                  );
+                let insertedLogs: SerializedEventLog[] = [];
 
-                                  if (!transactionId)
-                                      throw new Error(
-                                          `transaction hash not found for ${data.transactionHash}`,
-                                      );
+                if (eventLogDetails.length > 0) {
+                    const logCreateData = eventLogDetails.map((data) => {
+                        const transactionId = txIdsByHash.get(
+                            data.transactionHash.toLowerCase(),
+                        );
 
-                                  return toEventLogCreateManyInput(
-                                      data,
-                                      block.chainId,
-                                      block.id,
-                                      transactionId,
-                                  );
-                              }),
-                          })
-                        : [];
+                        if (!transactionId)
+                            throw new Error(
+                                `transaction hash not found for ${data.transactionHash}`,
+                            );
+
+                        return toEventLogCreateManyInput(
+                            data,
+                            block.chainId,
+                            block.id,
+                            transactionId,
+                        );
+                    });
+
+                    if (includeDetails) {
+                        const eventLogs = await tx.eventLog.createManyAndReturn(
+                            {
+                                data: logCreateData,
+                            },
+                        );
+                        insertedLogs = eventLogs.map((log) =>
+                            serializeEventLog(log),
+                        );
+                    } else {
+                        await tx.eventLog.createMany({
+                            data: logCreateData,
+                        });
+                    }
+                }
 
                 const currentCheckPoint = await tx.indexCheckPoint.findUnique({
                     where: { chainId: block.chainId },
@@ -282,16 +346,14 @@ export class BlockService {
                     });
                 }
 
-                return { block, transactions, eventLogs };
+                return {
+                    block: serializeBlock(block),
+                    transactions: insertedTxs,
+                    eventLogs: insertedLogs,
+                };
             });
 
-            return {
-                block: serializeBlock(tx.block),
-                transactions: tx.transactions.map((item) =>
-                    serializeTransaction(item),
-                ),
-                eventLogs: tx.eventLogs.map((log) => serializeEventLog(log)),
-            };
+            return tx;
         } catch (error) {
             if (
                 error instanceof Prisma.PrismaClientKnownRequestError &&

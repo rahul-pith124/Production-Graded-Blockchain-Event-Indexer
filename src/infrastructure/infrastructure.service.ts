@@ -1,7 +1,7 @@
 import {
     Injectable,
     Logger,
-    OnModuleDestroy,
+    OnApplicationShutdown,
     OnModuleInit,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -9,10 +9,13 @@ import { Pool } from 'pg';
 import { createClient, RedisClientType } from 'redis';
 
 @Injectable()
-export class InfrastructureService implements OnModuleInit, OnModuleDestroy {
+export class InfrastructureService
+    implements OnModuleInit, OnApplicationShutdown
+{
     private readonly postgresPool: Pool;
     private readonly redisClient: RedisClientType;
     private readonly logger = new Logger(InfrastructureService.name);
+    private isShuttingDown = false;
 
     constructor(private readonly configService: ConfigService) {
         this.postgresPool = new Pool({
@@ -42,6 +45,10 @@ export class InfrastructureService implements OnModuleInit, OnModuleDestroy {
     }
 
     async checkDatabase(): Promise<boolean> {
+        if (this.isShuttingDown || this.postgresPool.ended) {
+            return false;
+        }
+
         try {
             await this.postgresPool.query('SELECT 1');
             return true;
@@ -52,6 +59,10 @@ export class InfrastructureService implements OnModuleInit, OnModuleDestroy {
     }
 
     async checkRedis(): Promise<boolean> {
+        if (this.isShuttingDown || !this.redisClient.isOpen) {
+            return false;
+        }
+
         try {
             await this.redisClient.ping();
             return true;
@@ -61,11 +72,15 @@ export class InfrastructureService implements OnModuleInit, OnModuleDestroy {
         }
     }
 
-    async onModuleDestroy(): Promise<void> {
+    async onApplicationShutdown(): Promise<void> {
+        this.isShuttingDown = true;
+
         if (this.redisClient.isOpen) {
             await this.redisClient.quit();
         }
 
-        await this.postgresPool.end();
+        if (!this.postgresPool.ended) {
+            await this.postgresPool.end();
+        }
     }
 }
