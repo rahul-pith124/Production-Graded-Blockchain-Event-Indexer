@@ -6,53 +6,63 @@ trigger: always_on
 
 ## 1. Project Overview
 
-We are building a **Production-Grade Blockchain Event Indexer** backend that fetches blocks, transactions, and smart contract event logs from EVM blockchains, persists them reliably in PostgreSQL, and exposes versioned REST APIs.
+We are building a full-stack **Production-Grade Blockchain Event Indexer** (`Production-Graded-Blockchain-Event-Indexer` backend + `Production-Graded-Blockchain-Event-Indexer-Frontend` Next.js explorer) that fetches blocks, transactions, and smart contract event logs from EVM blockchains, persists them reliably in PostgreSQL, handles chain reorganizations, exposes versioned REST APIs, and presents them in a Next.js explorer UI.
 
 ## 2. Tech Stack & Tooling
 
-- **Framework:** NestJS (TypeScript)
+- **Backend Framework:** NestJS 11 (TypeScript) on port `3000`
 - **Database:** PostgreSQL 17 (via Docker)
-- **ORM:** Prisma 7.10.0 with `@prisma/adapter-pg` (generated client output at `src/generated/prisma`)
-- **Cache / Queue:** Redis 7 (via Docker)
+- **ORM:** Prisma 7.10.x with `@prisma/adapter-pg` (generated client output at `src/generated/prisma`)
+- **Cache / Queue:** Redis 7 (via Docker) + BullMQ (`@nestjs/bullmq`, `bullmq`, `ioredis`)
 - **Blockchain Client:** `viem` (`createPublicClient`, `http`, `mainnet`)
 - **Validation:** `class-validator`, `class-transformer`, and `joi` (for `.env` validation)
+- **Frontend (Starting Next):** Next.js (TypeScript + Tailwind CSS + App Router) on port `3001`, located at `/Users/rahulpithadia/Documents/Projects/Production-Graded-Blockchain-Event-Indexer-Frontend`
 
 ## 3. Architecture & Coding Conventions
 
-- **Global API Prefix:** `/api/v1` (configured in `src/main.ts`)
+- **Global API Prefix:** `/api/v1` + `app.enableCors()` + `app.enableShutdownHooks()` (configured in `src/main.ts`)
 - **Primary Keys:** Always use `UUID` (`@id @default(uuid()) @db.Uuid`) for internal database IDs.
-- **BigInt Handling:** Store chain IDs, block numbers, gas fields, and timestamps as `BigInt` in PostgreSQL, and `value` (Wei) as `String`. Always serialize `BigInt` fields to `string` before returning JSON responses.
+- **BigInt Handling:** Store chain IDs, block numbers, gas fields, and timestamps as `BigInt` in PostgreSQL, and `value` (Wei) as `String`. Always serialize `BigInt` fields to `string` before returning JSON responses (`serializeBlock`, `serializeTransaction`, `serializeEventLog` in `src/block/block.helper.ts`).
 - **Separation of Responsibilities:**
-    - `BlockchainService` (`src/blockchain/`): Handles RPC connections via `viem` and maps raw RPC responses to internal types.
-    - `BlockService` (`src/block/`): Handles Prisma database queries, validation errors (`P2002` -> `409 Conflict` for manual APIs), and atomic persistence (`$transaction()`).
-    - `DatabaseModule` (`src/database/`): Global module providing `PrismaService`.
-    - `InfrastructureModule` (`src/infrastructure/`): Manages direct PG/Redis health checks exposed at `GET /api/v1/health`.
-- **Future RAG / pgvector Readiness:** Keep raw/structured blockchain tables (`blocks`, `transactions`, future `logs`) strictly normalized and separate from any future AI/embedding tables (`documents`, `embeddings`).
+    - `BlockchainService` (`src/blockchain/`): Handles RPC connections via `viem`, recursive `setTimeout` polling (`syncBlocks`), BullMQ job enqueueing, and reorg walkback (`handleReorg`).
+    - `BlockIndexingProcessor` (`src/blockchain/block-indexing.processor.ts`): BullMQ worker (`concurrency: 1`) processing `block-indexing` jobs with retries/backoff.
+    - `BlockService` (`src/block/`): Handles Prisma queries, idempotent atomic `$transaction` persistence (`Block` + `Transaction` + `EventLog` + forward-only `IndexCheckPoint`), and `rollBackToBlock`.
+    - `TransactionService` (`src/transaction/`) & `EventLogService` (`src/event-log/`): Canonical paginated query APIs with case-insensitive hex filtering.
+    - `DatabaseModule` (`src/database/`) & `InfrastructureModule` (`src/infrastructure/`).
+- **Future RAG / pgvector Readiness:** Keep raw/structured blockchain tables (`blocks`, `transactions`, `logs`) strictly normalized and separate from any future AI/embedding tables.
 
-## 4. What Is Already Implemented
+## 4. What Is Already Implemented (Milestones 1–8 Complete — Backend 100% Done)
 
-1. **Foundation:** NestJS setup, Joi `.env` validation, Docker Compose (Postgres + Redis), global `ValidationPipe`, structured NestJS `Logger`, and `/api/v1/health`.
+1. **Foundation & Infra:** NestJS setup, Joi `.env` validation, Docker Compose (Postgres 17 + Redis 7), `ValidationPipe`, CORS, shutdown hooks, and `GET /api/v1/health`.
 2. **Prisma Schema & Migrations:**
-    - `Block` (`blocks` table): `id` (UUID), `chainId`, `blockNumber`, `blockHash`, `parentHash`, `blockTimestamp`, `isCanonical`, `feeRecipient`, `gasLimit`, `gasUsed`, `baseFeePerGas`, `stateRoot`, `transactionsRoot`, `receiptsRoot`, `logsBloom`, `extraData`, unique `(chainId, blockHash)`, index `(chainId, blockNumber)`.
-    - `Transaction` (`Transaction` table): `id` (UUID), `chainId`, `blockId` (FK), `transactionHash`, `transactionIndex`, `from`, `to` (nullable), `value` (String), `nonce`, `gas`, `gasPrice`, `input`, `transactionType`, `maxFeePerGas`, `maxPriorityFeePerGas`, unique `(chainId, transactionHash)`, unique `(blockId, transactionIndex)`, indexes `(chainId, from)` and `(chainId, to)`.
-3. **Endpoints:**
+    - `Block` (`blocks`), `Transaction`, `IndexCheckPoint` (`index_check_points`), and `EventLog` (`logs`).
+3. **Ingestion, Idempotency, Queues & Reorg Handling:**
+    - Idempotent `(chainId, blockHash)` checks + `P2002` concurrency fallback.
+    - Durable forward-only `IndexCheckPoint` cursor + recursive `setTimeout` sequential poller.
+    - BullMQ `block-indexing` queue (`attempts: 5`, exponential backoff `2000ms`, `concurrency: 1` worker).
+    - `viem` `getLogs({ blockHash })` event log ingestion inside atomic `$transaction`.
+    - Common-ancestor reorg detection & `rollBackToBlock` (`isCanonical = false`, orphaned logs/txs cleanup, checkpoint rewind), verified with mocked Jest unit tests (`npm test`: 6 suites, 17 tests passing).
+4. **All Backend REST Endpoints (`/api/v1`):**
     - `GET /api/v1/health`
-    - `GET /api/v1/blocks` (supports `offset`, `limit` default 10 max 100, and `chainId` filter)
+    - `GET /api/v1/blocks` (canonical blocks, `offset`, `limit`, `chainId`)
+    - `GET /api/v1/blocks/:blockNumber` (`{ block, transactions, eventLogs }`)
     - `POST /api/v1/blocks` & `POST /api/v1/blocks/bulk`
-    - `GET /api/v1/blockchain/latest-block` & `GET /api/v1/blockchain/latest-block-details`
-4. **Atomic Block + Transaction Ingestion:** `BlockchainService.indexLatestBlock()` fetches the latest Ethereum block with transactions, maps fields, and calls `BlockService.saveBlockWithTransactions()` (uses normal `create` if `transactions.length === 0`, otherwise Prisma `$transaction`).
+    - `GET /api/v1/transactions` (`offset`, `limit`, `from`, `to`, `address`, `blockNumber`, `chainId`)
+    - `GET /api/v1/transactions/:hash` (`{ transaction, blockNumber, blockHash, blockTimestamp, eventLogs }`)
+    - `GET /api/v1/logs` (`offset`, `limit`, `address`, `topic0`, `blockNumber`, `transactionHash`, `chainId`)
+    - `GET /api/v1/blockchain/latest-block`, `GET /api/v1/blockchain/latest-block-details`, `GET /api/v1/blockchain/checkpoint`
 
 ## 5. Current Step & Immediate Next Tasks
 
-- **Current Task (In Progress):** Implement **Idempotency** in `BlockService.saveBlockWithTransactions()`. Before inserting, check if `(chainId, blockHash)` already exists using `findUnique`. If it exists, skip insertion and return the existing serialized block instead of throwing a `409 Conflict` during automated indexing.
+- **Current Milestone (In Progress):** **Milestone 9 — Frontend Setup & Live Indexer Dashboard** (in `Production-Graded-Blockchain-Event-Indexer-Frontend` using Next.js App Router + TypeScript + Tailwind CSS on port `3001`).
 - **Upcoming Roadmap:**
-    1. **Checkpoint / Indexing Cursor:** Track `lastProcessedBlock` and `lastProcessedHash` per `chainId` so the indexer knows where to start and resume after restarts.
-    2. **Continuous Polling & Sequential Block Processing:** Automatically poll for new blocks and process missing block ranges sequentially.
-    3. **Redis Queues & Retries:** Offload block processing jobs with retry/backoff for RPC failures or rate limits.
-    4. **Event Logs & Reorg Handling:** Index smart contract event logs and handle chain reorganizations using `parentHash` and `isCanonical`.
+    1. **Milestone 9:** Next.js setup (`NEXT_PUBLIC_API_BASE_URL=http://localhost:3000/api/v1`, port `3001`), typed API client, and Live Indexer Overview Dashboard (`/`).
+    2. **Milestone 10:** Explorer pages (`/blocks`, `/blocks/[blockNumber]`, `/transactions`, `/transactions/[hash]`, `/logs` with contract `address` & `topic0` search).
+    3. **Milestone 11:** Production Dockerization & Free VPS Deployment (Postgres + Redis + Backend + Frontend behind Caddy/Nginx + free domain like DuckDNS/sslip.io).
+- **Progress Tracking Rule:** Whenever a milestone or sub-task is completed and committed, update `README.md` (`Production-Graded-Blockchain-Event-Indexer/README.md`) to mark it `[x]`.
 
 ## 6. Assistant Guidance Rules
 
-- Act as a senior backend mentor: explain _why_ and _what_ to build step-by-step rather than dumping full code files blindly.
-- Let the user write the implementation and review their code for types, edge cases, and production readiness.
+- Act as a senior mentor (in Hinglish/English matching the user): explain *why* and *what* to build step-by-step rather than dumping full code files blindly.
+- Keep explanations simple, concrete, and non-vague — let the user write the implementation and review their code for types, edge cases, and production readiness unless the user explicitly asks to write a part.
 - Keep explanations practical and grounded in the existing codebase.
