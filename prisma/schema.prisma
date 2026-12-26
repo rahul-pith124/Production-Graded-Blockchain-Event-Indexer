@@ -33,6 +33,8 @@ model Block {
 
   @@unique([chainId, blockHash])
   @@index([chainId, blockNumber])
+  @@index([isCanonical, blockNumber(sort: Desc)])
+  @@index([chainId, isCanonical, blockNumber(sort: Desc)])
   @@map("blocks")
 }
 
@@ -105,5 +107,6 @@ model EventLog {
   @@index([chainId, address])
   @@index([chainId, topic0])
   @@index([chainId, blockNumber])
+  @@index([blockNumber(sort: Desc), logIndex])
   @@map("logs")
 }

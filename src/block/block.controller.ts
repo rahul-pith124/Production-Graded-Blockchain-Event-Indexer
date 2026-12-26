@@ -1,9 +1,12 @@
-import { Body, Controller, Get, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { ChainIdQueryDto } from '../common/dto/pagination-query.dto';
 import {
     BlockService,
+    BlockWithDetailsResponse,
     CreateBlocksResponse,
     SerializedBlock,
 } from './block.service';
+import { BlockNumberParamDto } from './dto/block-number-param.dto';
 import { CreateBlockDto } from './dto/create-block.dto';
 import { GetBlocksDto } from './dto/get-blocks.dto';
 
@@ -14,6 +17,17 @@ export class BlockController {
     @Get()
     async findAll(@Query() query: GetBlocksDto): Promise<SerializedBlock[]> {
         return this.blockService.findAll(query);
+    }
+
+    @Get(':blockNumber')
+    async findByBlockNumber(
+        @Param() params: BlockNumberParamDto,
+        @Query() query: ChainIdQueryDto,
+    ): Promise<BlockWithDetailsResponse> {
+        return this.blockService.findByBlockNumber(
+            params.blockNumber,
+            query.chainId,
+        );
     }
 
     @Post()

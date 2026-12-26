@@ -1,17 +1,11 @@
 import { Module } from '@nestjs/common';
-import { BlockchainService } from './blockchain.service';
-import { BlockchainController } from './blockchain.controller';
 import { BlockModule } from 'src/block/block.module';
-import { BullModule } from '@nestjs/bullmq';
-import { BLOCK_INDEXING_QUEUE } from 'src/common/constant.global';
-import { BlockIndexingProcessor } from './block-indexing.processor';
+import { BlockchainController } from './blockchain.controller';
+import { BlockchainService } from './blockchain.service';
 
 @Module({
-    providers: [BlockchainService, BlockIndexingProcessor],
+    providers: [BlockchainService],
     controllers: [BlockchainController],
-    imports: [
-        BlockModule,
-        BullModule.registerQueue({ name: BLOCK_INDEXING_QUEUE }),
-    ],
+    imports: [BlockModule],
 })
 export class BlockchainModule {}

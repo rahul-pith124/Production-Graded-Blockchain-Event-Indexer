@@ -77,8 +77,25 @@
         ],
         "rootDir": "src",
         "testRegex": ".*\\.spec\\.ts$",
+        "moduleNameMapper": {
+            "^src/(.*)$": "<rootDir>/$1",
+            "^(\\.{1,2}/.*)\\.js$": "$1"
+        },
+        "transformIgnorePatterns": [
+            "node_modules/(?!(@nestjs/bullmq|@nestjs/bull-shared)/)"
+        ],
         "transform": {
-            "^.+\\.(t|j)s$": "ts-jest"
+            "^.+\\.(t|j)s$": [
+                "ts-jest",
+                {
+                    "tsconfig": {
+                        "allowJs": true,
+                        "module": "commonjs",
+                        "moduleResolution": "node",
+                        "resolvePackageJsonExports": false
+                    }
+                }
+            ]
         },
         "collectCoverageFrom": [
             "**/*.(t|j)s"
