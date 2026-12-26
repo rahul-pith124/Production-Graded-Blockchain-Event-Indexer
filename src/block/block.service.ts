@@ -44,6 +44,7 @@ export interface CreateBlocksResponse {
 export class BlockService {
     constructor(private readonly prisma: PrismaService) {}
     private readonly logger = new Logger(BlockService.name);
+    private readonly txOptions = { maxWait: 10_000, timeout: 30_000 };
 
     async findAll(query: GetBlocksDto): Promise<SerializedBlock[]> {
         const where: Prisma.BlockWhereInput = {
@@ -351,7 +352,7 @@ export class BlockService {
                     transactions: insertedTxs,
                     eventLogs: insertedLogs,
                 };
-            });
+            }, this.txOptions);
 
             return tx;
         } catch (error) {
@@ -483,7 +484,7 @@ export class BlockService {
                 });
 
                 return ids.length;
-            });
+            }, this.txOptions);
 
             return tx;
         } catch (error) {

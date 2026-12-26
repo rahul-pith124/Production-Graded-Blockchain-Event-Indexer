@@ -619,7 +619,7 @@ export class BlockchainService implements OnModuleInit, OnModuleDestroy {
                 },
                 {
                     connection,
-                    concurrency: 3,
+                    concurrency: 1,
                 },
             );
 

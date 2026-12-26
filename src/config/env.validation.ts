@@ -42,7 +42,7 @@ export const envValidationSchema = Joi.object({
 
     INDEXER_POLL_INTERVAL_MS: Joi.number().integer().min(100).default(12000),
 
-    INDEXER_BATCH_SIZE: Joi.number().integer().min(1).max( 80000 ).default(25),
+    INDEXER_BATCH_SIZE: Joi.number().integer().min(1).max(80000).default(25),
 }).or(
     'ETHEREUM_RPC_URL',
     'SEPOLIA_RPC_URL',
